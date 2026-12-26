@@ -14,7 +14,7 @@ def asphalt(seed,base=(74,74,76),spread=26,bind=(46,46,48),wear=.5,tan=0.0,crack
 def gravel(seed,c0=(146,138,124),c1=(98,92,84),soil=(116,102,82),cnt=2600,fill=.6):
     h1,i1,e1=stones(cnt,seed,.55,2); h2,i2,_=stones(cnt*6,seed+1,.5,0); r=rng(seed); t=np.clip(r.normal(.5,.28,cnt),0,1)[i1]; t2=np.clip(r.normal(.5,.3,cnt*6),0,1)[i2]; keep=(r.random(cnt)<fill)[i1].astype(np.float32); keep=blur(keep,1.0); sz=r.uniform(.55,1,cnt)[i1]; dirt=fbm(N,seed+5,2,2,200)
     top=h1*sz*keep; H=np.maximum(top,.38*h2+.12*dirt); w=ss(.02,.10,top-(.38*h2+.12*dirt)); a=mix(mix(col(*soil),mix(col(*c1),col(*c0),t2),np.clip(h2*.8,0,1)),mix(col(*c1),col(*c0),t),w); a=a*(.78+.22*np.clip(H*1.6,0,1))[...,None]*(.9+.2*fbm(N,seed+7,2,1,8)[...,None]); return a,H,normal(H,7),np.clip(.86+.08*(1-H),0,1),ao(H,7,1.6)
-def dirt(seed,c0=(136,112,82),c1=(104,84,60),peb=.12):
+def dirt(seed,c0=(141,126,103),c1=(108,94,74),peb=.16):
     f=fbm(N,seed,2.1,1,300); g=fbm(N,seed+1,1.2,20,500); h2,i2,_=stones(5200,seed+2,.6,0); r=rng(seed); k=(r.random(5200)<peb)[i2]*h2; k=blur(k.astype(np.float32),.8); H=np.clip(.55*f+.25*g+.45*k,0,1); d1,d2,_=cells(N,220,seed+3,relax=1); e=d2-d1+(g-.5)*.25; cr=(1-ss(.01,.06,e))*ss(.45,.65,fbm(N,seed+4,2,1,5)); H=np.clip(H-cr*.25,0,1); a=mix(col(*c1),col(*c0),np.clip(.2+.9*f+.35*(g-.5),0,1)); a=mix(a,col(150,140,124),k*.7); a=a*(1-.35*cr[...,None]); return a,H,normal(H,6),np.full((N,N),.93,np.float32),ao(H,8,1.2)
 def litter(seed,cols,cnt=2600,ln=30,wd=9,bg=(70,58,42),blades=False):
     """strands or leaves drawn one above another"""
@@ -31,7 +31,7 @@ def litter(seed,cols,cnt=2600,ln=30,wd=9,bg=(70,58,42),blades=False):
                 l=((np.c_[cx,cy]@R.T+[x+ox,y+oy])*16).astype(np.int32); cv2.polylines(a,[l],False,(c*(.72 if not blades else 1.18)).tolist(),1,cv2.LINE_AA,4)
     H=blur(H,1.0); return np.clip(a,0,1)*(.86+.28*fbm(N,seed+3,2,1,10)[...,None]),H,normal(H,9),np.full((N,N),.82 if blades else .78,np.float32),ao(H,7,1.8)
 def soil(seed): 
-    a,H,n,r,o=gravel(seed,(118,94,70),(82,64,46),(92,72,52),900,.9); f=fbm(N,seed+9,2,2,60); H=np.clip(H*.6+f*.5,0,1); return a,H,normal(H,10),np.full((N,N),.95,np.float32),ao(H,10,1.6)
+    a,H,n,r,o=gravel(seed,(97,85,71),(64,54,44),(74,63,52),2600,.9); f=fbm(N,seed+9,2,2,60); H=np.clip(H*.6+f*.5,0,1); return a,H,normal(H,10),np.full((N,N),.95,np.float32),ao(H,10,1.6)
 def plaster(seed,g=.5,amp=1.0,damage=0,c=(200,198,194)):
     f=fbm(N,seed,1.3,12,420); b=fbm(N,seed+1,2.2,1,10); H=.5+.5*(f-.5)*g; a=col(*c)*(.90+.2*b[...,None])*(.95+.1*f[...,None]); ro=np.full((N,N),.88,np.float32)
     if damage:

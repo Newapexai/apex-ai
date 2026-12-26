@@ -15,12 +15,12 @@ func _init() -> void:
 					if not grid.has(k): grid[k] = []
 					grid[k].append(Vector2i(i, j))
 ## nearest piece of road: {d, road, seg, p, dir}
-func nearest(p: Vector2, max_kind := 2, reach := 3) -> Dictionary:
+func nearest(p: Vector2, max_kind := 2, reach := 3, name := "") -> Dictionary:
 	var r := {}; var bd := 1e9; var c := Vector2i((p / 32.0).floor())
 	for z in range(-reach, reach + 1):
 		for x in range(-reach, reach + 1):
 			for s: Vector2i in grid.get(c + Vector2i(x, z), []):
-				if kind[s.x] > max_kind: continue
+				if kind[s.x] > max_kind or (name and (name_of[s.x] < 0 or names[name_of[s.x]] != name)): continue
 				var a := pts[s.x][s.y]; var e := pts[s.x][s.y + 1] - a; var q := a + e * clampf((p - a).dot(e) / maxf(e.length_squared(), 1e-6), 0, 1); var d := q.distance_to(p)
 				if d < bd: bd = d; r = {"d": d, "road": s.x, "seg": s.y, "p": q, "dir": e.normalized()}
 	return r

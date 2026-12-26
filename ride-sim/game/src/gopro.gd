@@ -55,7 +55,7 @@ func follow(T: Transform3D, r: Ride, rider: Rider, m: Machine, dt: float, sky: N
 	var tilt: float = [-0.30, -0.36, -0.16, 0.0][mt] if rider.seated else [-0.285, -0.40, -0.17, 0.0][mt]
 	var bs := Basis(Vector3.UP, y + idle.y + _kp.y) * Basis(Vector3.BACK, ro + idle.z + _kp.z); var pos: Vector3
 	match mt:
-		0: pos = T * (rider.chest + (Vector3(0, 0.150, 0.075) if rider.seated else Vector3(0, 0.055, 0.030)) + sway + Vector3(0, r.yr * 0.55, 0))
+		0: pos = T * (rider.chest + (Vector3(0, 0.118, 0.066) if rider.seated else Vector3(0, 0.055, 0.030)) + sway + Vector3(0, r.yr * 0.55, 0))
 		1: pos = T * (rider.eye + Vector3(0, 0.03, 0.075) + sway * 1.4 + Vector3(0, r.yr * 0.75, 0))
 		2: pos = T * (m.steer * (((m.marks.grip_l0 + m.marks.grip_r0) as Vector3) * 0.5 + (Vector3(0, 0.115, 0.02) if rider.seated else Vector3(0, 0.12, 0.0))))
 		3:
@@ -64,7 +64,7 @@ func follow(T: Transform3D, r: Ride, rider: Rider, m: Machine, dt: float, sky: N
 	global_transform = Transform3D(bs * Basis(Vector3.UP, look.x) * Basis(Vector3.RIGHT, p + tilt + idle.x + _kp.x + look.y), pos); _finish(r, sky, dt)
 
 func _finish(r: Ride, sky: Node3D, dt: float) -> void:
-	var l := lens(); cam.fov = l.y; var n: float = sky.night; att.auto_exposure_enabled = Cfg.d.autoexp
+	var l := lens(); cam.fov = l.y; var n: float = sky.night; att.auto_exposure_enabled = Cfg.d.autoexp; att.auto_exposure_scale = lerpf(0.180, 0.045, n)
 	wetlens = move_toward(wetlens, clampf(sky.rain * 1.3 + (0.35 if sky.pud > 0.4 and absf(r.v) > 6 else 0.0), 0, 1) if Cfg.d.drops else 0.0, dt * (0.10 if sky.rain > 0.02 else 0.05))
 	post.set_shader_parameter("alpha", l.x); post.set_shader_parameter("grain", Cfg.d.grain * lerpf(0.010, 0.050, clampf(n * 1.0 + 0.25 * sky.cloud, 0, 1))); post.set_shader_parameter("ca", 0.0011 * Cfg.d.lens); post.set_shader_parameter("drops", wetlens); post.set_shader_parameter("vig", 0.26 * Cfg.d.lens)
 	if blur:

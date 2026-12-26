@@ -76,17 +76,17 @@ void fragment() {
 	float dp = -3.2, du = -3.2, micro = 0.0, cen = 8.0; vec2 mslope = vec2(0.0);
 	vec3 far = texture(roads_tex, w1).rgb; float fp = far.r, fu = max(far.g, far.b);
 	if (near > 0.0) {
-		vec4 g = texture(tiles_tex, t.xyz); vec2 px = vec2(1.0 / 512.0, 0.0);
+		vec2 gx = dFdx(p) * 0.00775146, gy = dFdy(p) * 0.00775146; vec4 g = textureGrad(tiles_tex, t.xyz, gx, gy); vec2 px = vec2(1.0 / 512.0, 0.0);
 		dp = (g.r * 255.0 - 128.0) * 0.025; du = (g.g * 255.0 - 128.0) * 0.025; micro = g.b * 0.30 - 0.13; cen = g.a * 8.16;
 		if (vdist < 90.0) {
 			float s = 0.30 / 0.504 * (1.0 - smoothstep(60.0, 90.0, vdist));
-			mslope = vec2(texture(tiles_tex, t.xyz - px.xyy).b - texture(tiles_tex, t.xyz + px.xyy).b, texture(tiles_tex, t.xyz - px.yxy).b - texture(tiles_tex, t.xyz + px.yxy).b) * s;
+			mslope = vec2(textureGrad(tiles_tex, t.xyz - px.xyy, gx, gy).b - textureGrad(tiles_tex, t.xyz + px.xyy, gx, gy).b, textureGrad(tiles_tex, t.xyz - px.yxy, gx, gy).b - textureGrad(tiles_tex, t.xyz + px.yxy, gx, gy).b) * s;
 		}
 	}
-	float aa = max(fwidth(dp), 0.02);
+	float aa = clamp(fwidth(dp), 0.02, 0.6);
 	float edge = (fine - 0.5) * 0.10 * (1.0 - inf.r) + (vnoise(p * 7.0) - 0.5) * 0.06 * (1.0 - inf.r);
 	float kerbed = smoothstep(0.03, 0.09, micro) * step(dp, 0.0);
-	float wp_ = mix(fp, smoothstep(-aa, aa, dp + edge), near), wu = mix(fu, smoothstep(-0.18, 0.16, du + (mid - 0.5) * 0.25 + (fine - 0.5) * 0.14), near);
+	float wp_ = mix(fp, smoothstep(-aa, aa, dp + edge), near), earth = 1.0 - smoothstep(0.35, 0.65, inf.b), wu = mix(fu, smoothstep(mix(-0.18, -0.42, earth), mix(0.16, 0.38, earth), du + (mid - 0.5) * mix(0.25, 0.55, earth) + (fine - 0.5) * mix(0.14, 0.42, earth) + (vnoise(p * 7.0) - 0.5) * 0.22 * earth), near);
 	// ---- open ground
 	Mat m; vec3 sat = texture(tint_tex, w1).rgb;
 	float dry = clamp(0.98 - cov.a * 1.1 + (big - 0.5) * 0.7 + (mid - 0.5) * 0.25, 0.0, 1.0);
@@ -112,6 +112,7 @@ void fragment() {
 		else {
 			u = untiled(p / 2.1, DIRT, big);
 			if (gr > 0.02) { Mat g2 = untiled(p / 1.5, GRAVEL, big); u = blend(u, g2, gr * (1.0 - 0.55 * rut)); }
+			if (wf > 0.05) { u.alb *= 1.0 - 0.24 * wf; u = blend(u, untiled(p / 2.2, FOREST, big), smoothstep(0.45, 0.80, fine * 0.55 + mid * 0.45) * 0.62 * wf * (1.0 - 0.8 * rut)); }       // leaves blown onto the track
 			u.alb *= 1.0 - 0.18 * rut; u.r = mix(u.r, u.r * 0.9, rut);
 			float hump = (1.0 - smoothstep(0.15, 0.55, cen)) * smoothstep(1.0, 1.2, du + cen) * (1.0 - gr * 0.7) * smoothstep(0.35, 0.6, mid) * near;
 			wu *= 1.0 - 0.85 * hump;

@@ -23,7 +23,7 @@ func _ready() -> void:
 	for s in f.decode_s32(0):
 		for v in f.decode_s32(4):
 			var h := f.decode_float(o); var ext := Vector3(f.decode_float(o + 4), f.decode_float(o + 8), f.decode_float(o + 12)); o += 16
-			var l := []
+			var l := []; var sh := []
 			for k in 3:
 				var nv := f.decode_s32(o); var ni := f.decode_s32(o + 4); o += 8
 				var a := []
@@ -36,10 +36,12 @@ func _ready() -> void:
 				var m := ArrayMesh.new()
 				m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 				l.append(m)
-			species.append([h, ext, l])
-	for k in 4:       # three detail levels; the fourth is the shadow of the nearest trees, drawn with the second level
-		var m := make_material()
-		mats.append(m)
+				if k == 1: sh.append(_solid_leaves(a, 6, 0.22)); sh.append(_solid_leaves(a, 4, 0.27))
+				elif k == 2: sh.append(_solid_leaves(a, 2, 0.40))
+			species.append([h, ext, l + sh])
+	for k in 6:       # three detail levels, then their three shadows
+		if k < 3: mats.append(make_material())
+		else: var m := ShaderMaterial.new(); m.shader = load("res://shaders/treeshadow.gdshader"); mats.append(m)
 	imp_mat.shader = load("res://shaders/impostor.gdshader")
 	if ResourceLoader.exists("res://tex/impostor_albedo.webp"):
 		imp_mat.set_shader_parameter("atlas_albedo", load("res://tex/impostor_albedo.webp")); imp_mat.set_shader_parameter("atlas_normal", load("res://tex/impostor_normal.webp"))
@@ -50,6 +52,21 @@ func _ready() -> void:
 	data = b.slice(4 + 4097 * 4, 4 + 4097 * 4 + n * 24).to_float32_array()
 	_build_impostors()
 
+## Every leaf card becomes a few solid triangles inside its outline. Sunlight through a crown is a pattern of soft spots
+## of about this size anyway, and solid shapes cost a fraction of transparent ones in the shadow maps.
+func _solid_leaves(a: Array, cnt: int, r: float) -> ArrayMesh:
+	var P: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var C: PackedByteArray = a[Mesh.ARRAY_CUSTOM0]; var I: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var v := PackedVector3Array(); var c := PackedByteArray(); var rng := RandomNumberGenerator.new(); rng.seed = 5; var i := 0
+	while i < I.size():
+		var q := I[i]
+		if C[q * 4 + 2] < 128:
+			for j in 3: var w := I[i + j]; v.append(P[w]); c.append_array(C.slice(w * 4, w * 4 + 4))
+			i += 3; continue
+		var o := P[q]; var x := P[I[i + 1]] - o; var y := P[I[i + 2]] - o; var cc := C.slice(q * 4, q * 4 + 4); i += 6
+		for j in cnt:
+			var an := (j + rng.randf() * 0.7) * TAU / cnt; var d := 0.30 * sqrt(rng.randf_range(0.15, 1.0)); var cx := 0.5 + cos(an) * d; var cy := 0.5 + sin(an) * d; var t := rng.randf() * TAU; var rr := r * rng.randf_range(0.75, 1.25)
+			for e in 3: v.append(o + x * (cx + cos(t + e * 2.1) * rr) + y * (cy + sin(t + e * 2.1) * rr)); c.append_array(cc)
+	var s := []; s.resize(Mesh.ARRAY_MAX); s[Mesh.ARRAY_VERTEX] = v; s[Mesh.ARRAY_CUSTOM0] = c; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, s, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT); return m
+
 static func make_material() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/tree.gdshader")
@@ -58,7 +75,7 @@ static func make_material() -> ShaderMaterial:
 
 func set_lod(k: float) -> void:
 	scale_lod = k
-	for i in 4:
+	for i in 6:
 		var j := i % 3; mats[i].set_shader_parameter("band", Vector2(bands[j], bands[j + 1]) * k); mats[i].set_shader_parameter("soft", SOFT[j] * k)
 	imp_mat.set_shader_parameter("near_end", bands[3] * k)
 	_last = Vector2(1e9, 0)
@@ -124,7 +141,7 @@ func update(p: Vector3, _dt: float) -> void:
 			if d > far: continue
 			want[k] = true
 			if not _cells.has(k): _cells[k] = _make_cell(k)
-			for l in 4:
+			for l in 6:
 				var lo: float = bands[l % 3] * scale_lod - (SOFT[l % 3] * scale_lod + 6.0 if l % 3 > 0 else 1.0); var hi: float = bands[l % 3 + 1] * scale_lod + 6.0; var was: int = _cells[k][3][l]
 				if d > hi or dm < lo:
 					if was != 0: _show(k, l, 0)
@@ -164,16 +181,15 @@ func _make_cell(k: int) -> Array:
 		_append(b, i, false); by[v] = b
 		lo = minf(lo, data[i * 6 + 1]); hi = maxf(hi, data[i * 6 + 1] + data[i * 6 + 3] * 1.1)
 	var box := AABB(Vector3((k % 64) * CELL - HALF - 5, lo - 1, (k / 64) * CELL - HALF - 5), Vector3(CELL + 10, hi - lo + 2, CELL + 10)); var lv := []
-	for l in 4:
+	for l in 6:
 		var row := []
 		for v in by:
-			var mm := _multimesh(by[v], species[v][2][l if l < 3 else 1].get_rid()); var r := RenderingServer.instance_create2(mm, get_world_3d().scenario)
+			var mm := _multimesh(by[v], species[v][2][l].get_rid()); var r := RenderingServer.instance_create2(mm, get_world_3d().scenario)
 			RenderingServer.instance_geometry_set_material_override(r, mats[l].get_rid()); RenderingServer.instance_set_custom_aabb(r, box); RenderingServer.instance_set_visible(r, false)
-			if l == 0: RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF)
-			elif l == 3: RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+			RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF if l < 3 else RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 			row.append([r, mm])
 		lv.append(row)
-	return [box, by.values(), lv, [0, 0, 0, 0]]
+	return [box, by.values(), lv, [0, 0, 0, 0, 0, 0]]
 
 func _free_cell(c: Array) -> void:
 	for row in c[2]: for e in row: RenderingServer.free_rid(e[0]); RenderingServer.free_rid(e[1])

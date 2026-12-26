@@ -68,7 +68,7 @@ def sleeve(R,wr,seed,na=64,nt=120,fold=1.0):
     ridge=lambda P,f,s:1-np.abs(noise3(P,f,s))*2.6
     for k_,(c,s,k) in enumerate(wr):
         w=np.exp(-((T-c)/s)**2); q=np.stack([np.cos(A_)*.55,np.sin(A_)*.55,(T+.045*np.sin(A_+k_*2+seed)+.02*wx)*17],-1); d+=w*k*(ridge(q,.62,seed+20+k_)*.95+ridge(q,1.25,seed+30+k_)*.40-.45)*(.65+.35*np.sin(A_+k_*1.7+seed))
-    d=d*fold+.0034*noise3(Q,.42,seed+2)+.0026*(ridge(Q+wy[...,None],1.1,seed+3)-.3); r=r+d; return t,a,r
+    d=d*fold+.0034*noise3(Q,.42,seed+2)+.0026*(ridge(Q+wy[...,None],1.1,seed+3)-.3); r=r+d*np.clip(T/.10,0,1)*np.clip((1-T)/.03,.25,1); return t,a,r
 def tubebuf(t,a,r,L,mat,uvs=1.):
     nt,na=r.shape; T=np.repeat(t,na); A_=np.tile(a,nt); V=np.c_[np.cos(A_)*r.ravel(),T*L,np.sin(A_)*r.ravel()]; V_=V.reshape(nt,na,3); dt=np.gradient(V_,axis=0); da=np.gradient(V_,axis=1); da[:,0]=da[:,-1]=(V_[:,1]-V_[:,-2])/2; n=nrm(np.cross(dt,da)).reshape(-1,3); s=np.sign((n*np.c_[np.cos(A_),0*A_,np.sin(A_)]).sum(1)); n*=s[:,None]
     i,j=np.meshgrid(np.arange(nt-1),np.arange(na-1),indexing='ij'); q=(i*na+j).ravel(); f=np.r_[np.c_[q,q+na,q+1],np.c_[q+1,q+na,q+na+1]]; c=np.cross(V[f[0,1]]-V[f[0,0]],V[f[0,2]]-V[f[0,0]]); f=f if c@n[f[0,0]]>0 else f[:,::-1]; return V,n,np.full(len(V),MATS.index(mat),np.uint8),f,np.c_[A_/(2*np.pi),T]
@@ -76,12 +76,44 @@ def shoe():
     h=.0030; lo=(-.075,-.01,-.215); P=grid(lo,(.075,.175,.125),h); x,y,z=P[...,0],P[...,1],P[...,2]; w=np.interp(z,[-.205,-.18,-.13,-.06,.02,.08,.105],[.018,.038,.049,.044,.034,.034,.022]); hgt=np.interp(z,[-.205,-.15,-.08,-.02,.03,.10],[.040,.052,.072,.100,.120,.118]); cx=.006*np.sin((z+.05)*12)
     q=np.hypot(np.maximum(np.abs(x-cx)-w+.020,0),np.maximum(y-hgt+.03,0))-.022; q=np.maximum(q,.018-y); e=np.maximum(np.abs(z+.050)-.150,0); q=np.maximum(q,np.hypot(np.maximum(np.abs(x-cx)-w+.03,0),np.maximum(np.abs(z+.050)-.125,0))-.030); sole=np.maximum(np.hypot(np.maximum(np.abs(x-cx)-w+.026,0),np.maximum(np.abs(z+.050)-.125,0))-.033,np.maximum(y-.027,-y)); sole=sole+.0016*(np.abs(np.sin(y*330))>.86)
     leg=cap(P,(0,.10,.035),(0,.175,.045),.045,.050); up=smin(q,leg,.02); up=up+.0011*(np.abs(np.sin((z+.02)*110))>.9)*(y>.06)*(np.abs(x)<.024)*(z<.02); lace=np.minimum.reduce([box(P,(0,float(np.interp(zz,[-.12,-.02],[.066,.112])),zz),(.024,.0035,.0045),.003,rot((1,0,0),.42)) for zz in np.arange(-.110,.005,.0185)]); D=np.minimum(smin(up,lace,.002),sole); v,f=mesh(gaussian_filter(D,.6),lo,h,5200); c=v[f].mean(1); m=np.full(len(f),MATS.index('leather')); m[c[:,1]<.027]=MATS.index('white'); m[c[:,1]<.004]=MATS.index('rubber'); k=np.minimum.reduce([box(c,(0,float(np.interp(zz,[-.12,-.02],[.066,.112])),zz),(.024,.0035,.0045),.003,rot((1,0,0),.42)) for zz in np.arange(-.110,.005,.0185)])<.0012; m[k]=MATS.index('grey'); return v,f,m
+def cut(v,f,g):
+    """splits every triangle that crosses g = 0, so that a colour border can follow the line exactly"""
+    d=g(v); d=np.where(np.abs(d)<2e-5,2e-5,d); p=d[f]>0; n=p.sum(1); keep=f[(n==0)|(n==3)]; x=f[(n==1)|(n==2)]; q=p[(n==1)|(n==2)]; lone=np.where((q.sum(1)==1)[:,None],q,~q).argmax(1); i=np.arange(len(x)); a,b,c=x[i,lone],x[i,(lone+1)%3],x[i,(lone+2)%3]
+    ab=v[a]+(v[b]-v[a])*(d[a]/(d[a]-d[b]))[:,None]; ac=v[a]+(v[c]-v[a])*(d[a]/(d[a]-d[c]))[:,None]; k=len(v); V=np.r_[v,ab,ac]; u,inv=np.unique(np.round(V,6),axis=0,return_inverse=True); inv=inv.ravel(); e1=k+i; e2=k+len(x)+i
+    F=inv[np.r_[keep,np.c_[a,e1,e2],np.c_[e1,b,c],np.c_[e1,c,e2]]]; F=F[(F[:,0]!=F[:,1])&(F[:,1]!=F[:,2])&(F[:,0]!=F[:,2])]; return u,F
 def torso():
-    """jacket in a relaxed riding pose; origin at the hip centre, y up, z back"""
-    h=.0085; lo=(-.29,-.16,-.22); P=grid(lo,(.29,.66,.20),h); D=smin(ell(P,(0,.30,-.01),(.175,.24,.118)),ell(P,(0,.08,.0),(.165,.17,.120)),.06); D=smin(D,cap(P,(-.15,.45,-.01),(.15,.45,-.01),.070,.070),.05); D=smin(D,cap(P,(0,.44,-.01),(0,.55,-.03),.062,.058),.03); D+=.006*noise3(P,3.2,2)+.003*noise3(P,8,4); v,f=mesh(gaussian_filter(D,.7),lo,h,7000); return v,f,np.full(len(f),MATS.index('cloth'))
+    """jacket, hips and a small backpack in a relaxed riding pose; origin at the hip centre, y up, z back"""
+    h=.0062; lo=(-.29,-.22,-.24); P=grid(lo,(.29,.66,.30),h); y=P[...,1]
+    J=smin(ell(P,(0,.365,-.010),(.180,.185,.118)),ell(P,(0,.13,.004),(.158,.26,.116)),.05); J=smin(J,cap(P,(-.158,.452,-.006),(.158,.452,-.006),.062,.062),.045); J=smin(J,cap(P,(0,.46,-.004),(0,.535,-.026),.070,.052),.035)
+    q=P*A(2.6,8.5,2.6); fold=1-np.abs(noise3(q,1.0,31))*2.4; w=np.exp(-((y-.07)/.075)**2)+.55*np.exp(-((y-.30)/.05)**2)+.35*np.exp(-((y-.43)/.05)**2); J=J-.0052*fold*w+.0035*noise3(P,5.,8)-.0014*noise3(P,17.,9)
+    J=J-.0045*np.exp(-((y+.068)/.014)**2)+.0030*np.exp(-((y+.042)/.0045)**2)-.0030*(np.abs(P[...,0])<.0035)*(P[...,2]<0); J=np.maximum(J-.006*np.clip((.05-y)/.1,0,1),-(y+.086))
+    col=np.maximum(cap(P,(0,.50,-.010),(0,.565,-.030),.074,.066),-cap(P,(0,.48,-.008),(0,.62,-.040),.064,.057)); J=np.minimum(J,np.maximum(col,y-.560))
+    H=smin(ell(P,(0,.02,.000),(.146,.125,.100)),ell(P,(.060,-.030,.008),(.082,.084,.078)),.06); H=smin(H,ell(P,(-.060,-.030,.008),(.082,.084,.078)),.06)
+    for s_ in(1,-1): H=smin(H,cap(P,(s_*.080,-.015,-.018),(s_*.092,-.120,-.085),.088,.086),.05)
+    H=H+.004*noise3(P,6.,12)-.003*(1-np.abs(noise3(P*A(3,6,3),1.2,14))*2.2)
+    B=box(P,(0,.265,.158),(.128,.205,.062),.050,rot((1,0,0),.05)); B=smin(B,box(P,(0,.185,.222),(.098,.100,.026),.024,rot((1,0,0),.05)),.008); B=B+.0024*noise3(P,7.,41)-.0022*np.exp(-((np.abs(y-.305)-.0)/.004)**2)*(P[...,2]>.15); B=np.minimum(B,cap(P,(-.03,.475,.13),(.03,.475,.13),.008,.008))
+    x,z=P[...,0],P[...,2]; shell=np.abs(J-.003)-.0065; T=np.full_like(y,9.)
+    for s_ in(1,-1):
+        T=np.minimum(T,np.maximum.reduce([shell,np.abs(x-s_*(.080+.040*np.clip((.45-y)/.22,0,1)))-.020,.235-y,z-.13])); T=np.minimum(T,np.maximum.reduce([shell,np.abs(y-(.245-.55*np.clip(z+.10,0,.3)))-.012,.105-s_*x]))
+    D=np.minimum.reduce([J,H,B,T]); v,f=mesh(gaussian_filter(D,.55),lo,h,16000)
+    for t in(.124,.136,.3015,.3085): v,f=cut(v,f,lambda q:q[:,1]-t)
+    c=v[f].mean(1)
+    ix=tuple(np.clip(np.round((c-A(*lo))/h).astype(int),0,np.array(D.shape)-1).T); L=np.stack([J[ix],H[ix],B[ix]-.001,T[ix]-.002],1); k=L.argmin(1); m=np.array([MATS.index('cloth'),MATS.index('seat'),MATS.index('black'),MATS.index('black')])[k]
+    m[(k==2)&(np.abs(c[:,1]-.130)<.006)&(c[:,2]>.19)]=MATS.index('white'); m[(k==2)&(np.abs(c[:,1]-.305)<.0035)&(c[:,2]>.13)]=MATS.index('grey'); return v,f,m
 def helmet():
     """full-face helmet; origin at the eyes"""
-    h=.0045; lo=(-.16,-.17,-.19); P=grid(lo,(.16,.17,.20),h); sh=ell(P,(0,.025,.045),(.128,.138,.158)); ch=box(P,(0,-.095,-.055),(.080,.036,.080),.034,rot((1,0,0),-.12)); D=smin(sh,ch,.035); D=np.maximum(D,-(P[...,1]+.150)); pk=box(P,(0,.105,-.115),(.085,.0045,.075),.004,rot((1,0,0),-.30)); vis=box(P,(0,.0,-.12),(.092,.042,.09),.03); D2=np.maximum(D,-vis); gl=ell(P,(0,.012,.040),(.120,.128,.150)); D3=np.minimum(np.minimum(D2,gl),pk); v,f=mesh(gaussian_filter(D3,.6),lo,h,9000); c=v[f].mean(1); m=np.full(len(f),MATS.index('white')); g=(np.abs(ell(c,(0,.012,.040),(.120,.128,.150)))<.0035)&(c[:,2]<-.02)&(np.abs(c[:,1])<.045); m[g]=MATS.index('black_gloss'); m[(c[:,1]>.075)&(c[:,2]<-.08)]=MATS.index('black'); m[c[:,1]<-.125]=MATS.index('black'); m[(np.abs(c[:,0])<.024)&(c[:,1]>.06)&(m==MATS.index('white'))]=MATS.index('orange'); return v,f,m
+    h=.0036; lo=(-.16,-.18,-.21); P=grid(lo,(.16,.19,.23),h); x,y,z=P[...,0],P[...,1],P[...,2]; sh=ell(P,(0,.022,.040),(.127,.137,.156)); sh=smin(sh,ell(P,(0,-.045,.060),(.112,.105,.122)),.03); ch=box(P,(0,-.086,-.050),(.078,.044,.072),.040,rot((1,0,0),-.10)); D=smin(sh,ch,.045)
+    D=D-.0035*np.exp(-((np.abs(x)-.052)/.006)**2)*(y>.02)*(z>-.06); D=np.maximum(D,-(y+.150)); vis=box(P,(0,.002,-.12),(.098,.043,.095),.032); D=np.maximum(D,-vis)
+    for s_ in(1,-1):
+        for zz,yy in((.115,.105),(.155,.062)): D=np.maximum(D,-box(P,(s_*.030,yy,zz),(.012,.012,.03),.006,rot((1,0,0),-.75)))
+        D=np.maximum(D,-box(P,(s_*.034,-.088,-.128),(.016,.010,.03),.006))
+    gl=np.maximum(ell(P,(0,.012,.036),(.121,.127,.149)),box(P,(0,.002,-.10),(.104,.050,.105),.03)); pk=box(P,(0,.122,-.096),(.078,.0075,.074),.007,rot((1,0,0),-.22)); D3=np.minimum(np.minimum(D,gl),pk)
+    v,f=mesh(gaussian_filter(D3,.5),lo,h,14000)
+    for t in(-.0455,-.0370,-.034,.034,.0370,.0455): v,f=cut(v,f,lambda q:q[:,0]-t)
+    for ax,t in((1,-.06),(1,-.128),(2,-.07)): v,f=cut(v,f,lambda q:q[:,ax]-t)
+    c=v[f].mean(1); W=MATS.index; m=np.full(len(f),W('white')); X,Y,Z=c.T; g=(np.abs(ell(c,(0,.012,.036),(.121,.127,.149)))<.0045)&(Z<-.015)&(np.abs(Y-.002)<.052); r=np.linalg.norm((c-A(0,.022,.040))/A(.127,.137,.156),axis=1); m[(np.abs(X)<.034)&(Y>-.06)&(Z>-.07)]=W('black'); m[(np.abs(np.abs(X)-.04125)<.0043)&(Y>-.06)&(Z>-.07)]=W('orange')
+    m[(Y>.088)&(Z<-.030)&(pk_(c)<.0035)]=W('black'); m[Y<-.128]=W('black'); m[r<.90]=W('black'); m[g]=W('black_gloss'); return v,f,m
+def pk_(c): return np.abs(box(c,(0,.122,-.096),(.078,.0075,.074),.007,rot((1,0,0),-.22)))
 def out(b,name,v,n,m,f,uv=None,o=None,w=None,ao=None):
     f=f[:,[0,2,1]]; uv=np.zeros((len(v),2)) if uv is None else uv; c=np.zeros((len(v),4),np.uint8); c[:,0]=m; c[:,1]=255 if ao is None else np.clip(ao*255,0,255); b+=name.encode().ljust(32,b'\0')+struct.pack('<iii',len(v),f.size,0 if o is None else 1)+v.astype('<f4').tobytes()+n.astype('<f4').tobytes()+uv.astype('<f4').tobytes()+c.tobytes()+f.astype('<i4').tobytes()
     if o is not None: b+=o.astype('<i4').tobytes()+w.astype('<f4').tobytes()
@@ -89,7 +121,7 @@ def out(b,name,v,n,m,f,uv=None,o=None,w=None,ao=None):
 if __name__=='__main__':
     b=b''; k=0; v,f,m,o,w,B=hand(); V,N,M_,F,src=split(v,f,m); ao=ao_bake([(V,N,F)],32,.03)[0]*.5+.5
     for s,nm in((1,'hand_r'),(-1,'hand_l')): sg=A(s,1,1); b=out(b,nm,V*sg,N*sg,M_,F if s>0 else F[:,::-1],None,o[src],w[src],ao); k+=1
-    arm=sleeve(([0,.2,.45,.52,.62,.8,.94,1],[.078,.070,.062,.061,.063,.055,.044,.041]),[(.50,.10,.0095),(.90,.07,.0075),(.70,.10,.0035),(.12,.10,.0050)],3); V,N,M_,F,U=tubebuf(*arm,.60,'cloth'); b=out(b,'sleeve',V,N,M_,F,U); k+=1
-    leg=sleeve(([0,.15,.4,.5,.6,.75,.93,1],[.108,.096,.078,.075,.074,.069,.058,.061]),[(.50,.09,.0110),(.93,.07,.0110),(.10,.10,.0070),(.72,.12,.0035)],9); V,N,M_,F,U=tubebuf(*leg,.90,'seat'); b=out(b,'leg',V,N,M_,F,U); k+=1
+    arm=sleeve(([0,.012,.04,.08,.14,.2,.45,.52,.62,.8,.94,1],[.004,.034,.060,.072,.073,.069,.062,.061,.063,.055,.044,.041]),[(.50,.10,.0095),(.90,.07,.0075),(.70,.10,.0035),(.12,.10,.0050)],3); V,N,M_,F,U=tubebuf(*arm,.60,'cloth'); b=out(b,'sleeve',V,N,M_,F,U); k+=1
+    leg=sleeve(([0,.02,.05,.10,.17,.4,.5,.6,.75,.93,.985,1],[.004,.055,.086,.099,.096,.079,.075,.074,.069,.061,.062,.055]),[(.50,.09,.0110),(.93,.07,.0110),(.10,.10,.0070),(.72,.12,.0035)],9); V,N,M_,F,U=tubebuf(*leg,.90,'seat'); b=out(b,'leg',V,N,M_,F,U); k+=1
     for nm,q in(('shoe',shoe()),('torso',torso()),('helmet',helmet())): V,N,M_,F,_=split(*q); a_=ao_bake([(V,N,F)],20,.05)[0]*.5+.5 if nm=='shoe' else None; b=out(b,nm,V,N,M_,F,None,None,None,a_); k+=1
     names=[n for n,_,_ in B]; tail=struct.pack('<i',len(B))+b''.join(n.encode().ljust(8,b'\0')+p.astype('<f4').tobytes()+q.astype('<f4').tobytes() for n,p,q in B); open(f'{GAME}/models/rider.bin','wb').write(struct.pack('<i',k)+b+tail); print('| MB',(len(b))/1e6)

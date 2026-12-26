@@ -122,4 +122,4 @@ func update(p: Vector3, _dt: float) -> void:
 	for i in _lights.size():
 		var l := _lights[i]; l.visible = i < near.size() and i < max_lights
 		if l.visible:
-			var j: int = near[i][1]; l.position = lamps[j]; l.light_color = lamp_col[j]; l.light_energy = 9.0 * on * (1.0 - smoothstep(130.0, 178.0, sqrt(near[i][0]))); l.shadow_enabled = i < shadow_lights
+			var j: int = near[i][1]; l.position = lamps[j]; l.light_color = lamp_col[j]; l.light_energy = 27.0 * on * (1.0 - smoothstep(130.0, 178.0, sqrt(near[i][0]))); l.shadow_enabled = i < shadow_lights

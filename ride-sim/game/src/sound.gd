@@ -47,7 +47,7 @@ func _process(dt: float) -> void:
 	B.call("Master", Cfg.d.vol); B.call("Motor", Cfg.d.vol_motor); B.call("Tyres", Cfg.d.vol_tyres); B.call("Wind", Cfg.d.vol_wind); B.call("World", Cfg.d.vol_world * (0.45 if main.state == "pause" else 1.0))
 	var sp := absf(r.v); var gnd := 1.0 if r.air < 0.03 and r.crash <= 0.0 else 0.0
 	# ---- motor
-	var fe: float = absf(r.v + r.us_r) / (TAU * r.q_rr) * float(r.s.gear) * int(r.s.poles); var ld: float = clampf(r.fdrive / r.q_force, 0, 1); var rg := 0.30 if r.fdrive <= 0.0 and sp > 1.5 else 0.0; var a: float = smoothstep(2.0, 26.0, fe) * (0.10 + 0.90 * maxf(pow(ld, 0.65), rg)) * lerpf(0.75, 1.15, clampf(fe / 300.0, 0, 1)) * (0.80 if kind == "surron" else 0.62) * g * (1.0 if r.crash <= 0.0 else 0.0); var lf := log(maxf(fe, 1.0)); var w := [0.0, 0.0, 0.0]; var l0 := log(refs[0]); var l1 := log(refs[1]); var l2 := log(refs[2])
+	var fe: float = absf(r.v + r.us_r) / (TAU * r.q_rr) * float(r.s.gear) * int(r.s.poles); var ld: float = clampf(r.fdrive / r.q_force, 0, 1); var rg := 0.30 if r.fdrive <= 0.0 and sp > 1.5 else 0.0; var a: float = smoothstep(2.0, 26.0, fe) * (0.10 + 0.90 * maxf(pow(ld, 0.65), rg)) * lerpf(0.75, 1.15, clampf(fe / 300.0, 0, 1)) * (1.05 if kind == "surron" else 0.86) * g * (1.0 if r.crash <= 0.0 else 0.0); var lf := log(maxf(fe, 1.0)); var w := [0.0, 0.0, 0.0]; var l0 := log(refs[0]); var l1 := log(refs[1]); var l2 := log(refs[2])
 	if lf <= l0: w[0] = 1.0
 	elif lf < l1: var q := (lf - l0) / (l1 - l0); w[0] = cos(q * PI * 0.5); w[1] = sin(q * PI * 0.5)
 	elif lf < l2: var q := (lf - l1) / (l2 - l1); w[1] = cos(q * PI * 0.5); w[2] = sin(q * PI * 0.5)
@@ -78,7 +78,7 @@ func _process(dt: float) -> void:
 		var hr: float = sky.hour; var act := day * (1.0 - clampf(sky.rain * 2.5, 0, 1)) * (1.4 if hr < 9.0 or hr > 18.5 else 0.8); bird_t = rng.randf_range(0.7, 3.4) / maxf(act, 0.25)
 		if act > 0.12 or (sky.night > 0.7 and sky.rain < 0.1 and rng.randf() < 0.3):
 			var k: String = "nightingale" if sky.night > 0.5 else ["sparrow", "sparrow", "tit", "tit", "dove", "blackbird" if hr > 18 or hr < 9 else "swift", "swift"][rng.randi() % 7]; var an := rng.randf() * TAU; var ds := rng.randf_range(10, 48); var q := cp + Vector3(cos(an) * ds, 0, sin(an) * ds) + Ride.fwd(r.path) * r.v * 1.2; q.y = Ground.height(q.x, q.z) + (22.0 if k == "swift" else rng.randf_range(3, 9))
-			for p in pool3: if not p.playing: p.stream = shots["%s_%d" % [k, rng.randi() % 3]]; p.max_distance = 80; p.unit_size = 7.0; p.position = q; p.volume_db = rng.randf_range(-9, -1); p.pitch_scale = rng.randf_range(0.93, 1.08); p.play(); break
+			for p in pool3: if not p.playing: p.stream = shots["%s_%d" % [k, rng.randi() % 3]]; p.max_distance = 80; p.unit_size = 7.0; p.position = q; p.volume_db = rng.randf_range(-15, -6); p.pitch_scale = rng.randf_range(0.93, 1.08); p.play(); break
 	var cr: float = sky.night * (1.0 - clampf(sky.rain * 3.0, 0, 1))
 	for p in crick:
 		if cr < 0.05: p.stop(); continue

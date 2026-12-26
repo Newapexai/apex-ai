@@ -20,7 +20,7 @@ func _init(machine: Machine) -> void:
 	m = machine; seated = m.kind == "surron"; _load()
 	mat_g = RigModel.make_material("glove"); mat_a = RigModel.make_material("limb"); mat_l = RigModel.make_material("limb"); mat_s = RigModel.make_material(); mat_b = RigModel.make_material()
 	for x: ShaderMaterial in [mat_g, mat_a, mat_l, mat_b]: x.set_shader_parameter("lift", 1.0)
-	mat_a.set_shader_parameter("cloth_col", Color(0.235, 0.255, 0.27)); mat_b.set_shader_parameter("cloth_col", Color(0.235, 0.255, 0.27)); mat_g.set_shader_parameter("cloth_col", Color(0.15, 0.15, 0.155)); mat_l.set_shader_parameter("seat_col", Color(0.27, 0.255, 0.225)); mat_l.set_shader_parameter("lift", 0.35)
+	mat_a.set_shader_parameter("cloth_col", Color(0.235, 0.255, 0.27)); mat_b.set_shader_parameter("seat_col", Color(0.27, 0.255, 0.225)); mat_b.set_shader_parameter("cloth_col", Color(0.235, 0.255, 0.27)); mat_g.set_shader_parameter("cloth_col", Color(0.15, 0.15, 0.155)); mat_l.set_shader_parameter("seat_col", Color(0.27, 0.255, 0.225)); mat_l.set_shader_parameter("lift", 0.35)
 	for s in [1, -1]:
 		_make_hand(s); limbs["arm%d" % s] = _limb("sleeve", mat_a); limbs["leg%d" % s] = _limb("leg", mat_l)
 		var sh := MeshInstance3D.new(); sh.mesh = cache.shoe; sh.material_override = mat_s; add_child(sh); shoes[s] = sh
@@ -94,7 +94,7 @@ func _chain(p: Array, l: Array, target: Vector3) -> Array:
 func pose(throttle: float, bf: float, br: float, lean: float, crouch: float, sway: Vector3, dt: float) -> void:
 	var mk := m.marks
 	# ---- body
-	if seated: hip = Vector3(0, 0.955 - crouch * 0.02, 0.275)
+	if seated: hip = Vector3(0, 0.990 - crouch * 0.02, 0.285)
 	else: hip = Vector3(0, 0.275 + 0.80 - crouch * 0.10, 0.215)
 	hip += sway * Vector3(0.45, 0.35, 0.45) + Vector3(-lean * (0.05 if seated else 0.10), 0, 0)
 	var fwd := (0.46 if seated else 0.26) + crouch * 0.22; var tb := Basis(Vector3.RIGHT, -fwd) * Basis(Vector3.BACK, lean * 0.35)
@@ -137,7 +137,7 @@ func pose(throttle: float, bf: float, br: float, lean: float, crouch: float, swa
 			if s < 0: ft = Vector3(-0.038, mk.deck_f.y + 0.001, 0.015); yaw = 0.10
 			else: ft = Vector3(0.045, mk.deck_f.y + 0.001, 0.235); yaw = -0.62
 		var fb := Basis(Vector3.UP, yaw); (shoes[s] as Node3D).transform = Transform3D(fb.scaled(Vector3(s, 1, 1)) if false else fb, ft)
-		_two(limbs["leg%d" % s], hip + Vector3(s * 0.090, -0.015, 0), ft + fb * Vector3(0, 0.150, 0.045), THIGH, SHIN, Vector3(s * (0.42 if seated else 0.22), 0.25, -1.0))
+		_two(limbs["leg%d" % s], hip + Vector3(s * 0.090, -0.015, 0), ft + fb * Vector3(0, 0.112, 0.042), THIGH, SHIN, Vector3(s * (0.42 if seated else 0.22), 0.25, -1.0))
 
 func _two(mi: MeshInstance3D, a: Vector3, c: Vector3, l1: float, l2: float, pole: Vector3) -> void:
 	var d := c - a; var l := clampf(d.length(), 0.12, (l1 + l2) * 0.997); var n := d.normalized(); if d.length() > (l1 + l2) * 0.997: a = c - n * l
