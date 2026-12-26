@@ -57,17 +57,18 @@ def hand():
     for i in range(4):
         for j in range(2): a,b=J[f'f{i}{j}']; m=(a+b)/2; up=nrm(np.cross(nrm(b-a),(1,0,0))); up=up if up[1]>0 else -up; pad|=box(c,m+up*(RAD[i][j]*.72),(.0060,.0030,LEN[i][j]*.30),.0022,basis(-(b-a),up))<.0006
     strap=(np.abs(c[:,2]-.016)<.0100); under=n[:,1]<-.25; tip=np.zeros(len(c),bool)
-    M_=np.full(len(f),MATS.index('cloth')); M_[under&(c[:,2]<.0)]=MATS.index('leather'); M_[arm]=MATS.index('rubber'); M_[pad]=MATS.index('grip'); M_[strap]=MATS.index('black'); M_[(c[:,2]>.0265)]=MATS.index('cloth'); M_[strap&(c[:,0]>.004)&(c[:,1]>.012)]=MATS.index('grey')
+    M_=np.full(len(f),MATS.index('cloth')); M_[under&(c[:,2]<.0)]=MATS.index('leather'); M_[arm]=MATS.index('rubber'); M_[pad]=MATS.index('grip'); M_[strap]=MATS.index('black'); M_[(c[:,2]>.0265)]=MATS.index('cloth'); M_[strap&(c[:,0]>.004)&(c[:,1]>.012)]=MATS.index('rubber')
     return v,f,M_,o,w,B
 def split(v,f,m,ang=60,extra=()):
     """smooth normals, one vertex set per material"""
     n=np.zeros_like(v); fn=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]); [np.add.at(n,f[:,k],fn) for k in range(3)]; n=nrm(n); key=f*64+m[:,None]; u,inv=np.unique(key,return_inverse=True); src=u//64; return v[src],n[src],(u%64).astype(np.uint8),inv.reshape(-1,3),src
-def sleeve(R,wr,seed,na=56,nt=90,fold=1.0):
-    """tube along t in 0..1 (0 = body end). returns angle, t, radius offset map as vertex data on a straight 1 m tube"""
-    t=np.linspace(0,1,nt); a=np.arange(na+1)/na*2*np.pi; T,A_=np.meshgrid(t,a,indexing='ij'); r=np.interp(T,*R); rg=np.random.default_rng(seed); d=np.zeros_like(T); Q=np.stack([np.cos(A_),np.sin(A_),T*7.],-1)
-    for c,s,k in wr:       # folds gather around c with spread s
-        w=np.exp(-((T-c)/s)**2); d+=w*k*(1-np.abs(np.sin(6.28*(T*13+.35*np.sin(A_+rg.random()*6)+.22*np.sin(2*A_+rg.random()*6)+.5*noise3(Q,.35,seed+1))))**.8-.45)*(0.6+.4*np.sin(A_*1.+rg.random()*6))
-    d=d*fold+.0022*noise3(Q,.5,seed+2)+.0012*noise3(Q,1.3,seed+3); r=r+d; return t,a,r
+def sleeve(R,wr,seed,na=64,nt=120,fold=1.0):
+    """tube along t in 0..1 (0 = body end); folds are ridges of warped noise, gathered around the joint and the cuff"""
+    t=np.linspace(0,1,nt); a=np.arange(na+1)/na*2*np.pi; T,A_=np.meshgrid(t,a,indexing='ij'); r=np.interp(T,*R); d=np.zeros_like(T); Q=np.stack([np.cos(A_),np.sin(A_),T*7.],-1); wx=noise3(Q,.30,seed+7)*1.6; wy=noise3(Q,.55,seed+8)*.7
+    ridge=lambda P,f,s:1-np.abs(noise3(P,f,s))*2.6
+    for k_,(c,s,k) in enumerate(wr):
+        w=np.exp(-((T-c)/s)**2); q=np.stack([np.cos(A_)*.55,np.sin(A_)*.55,(T+.045*np.sin(A_+k_*2+seed)+.02*wx)*17],-1); d+=w*k*(ridge(q,.62,seed+20+k_)*.95+ridge(q,1.25,seed+30+k_)*.40-.45)*(.65+.35*np.sin(A_+k_*1.7+seed))
+    d=d*fold+.0034*noise3(Q,.42,seed+2)+.0026*(ridge(Q+wy[...,None],1.1,seed+3)-.3); r=r+d; return t,a,r
 def tubebuf(t,a,r,L,mat,uvs=1.):
     nt,na=r.shape; T=np.repeat(t,na); A_=np.tile(a,nt); V=np.c_[np.cos(A_)*r.ravel(),T*L,np.sin(A_)*r.ravel()]; V_=V.reshape(nt,na,3); dt=np.gradient(V_,axis=0); da=np.gradient(V_,axis=1); da[:,0]=da[:,-1]=(V_[:,1]-V_[:,-2])/2; n=nrm(np.cross(dt,da)).reshape(-1,3); s=np.sign((n*np.c_[np.cos(A_),0*A_,np.sin(A_)]).sum(1)); n*=s[:,None]
     i,j=np.meshgrid(np.arange(nt-1),np.arange(na-1),indexing='ij'); q=(i*na+j).ravel(); f=np.r_[np.c_[q,q+na,q+1],np.c_[q+1,q+na,q+na+1]]; c=np.cross(V[f[0,1]]-V[f[0,0]],V[f[0,2]]-V[f[0,0]]); f=f if c@n[f[0,0]]>0 else f[:,::-1]; return V,n,np.full(len(V),MATS.index(mat),np.uint8),f,np.c_[A_/(2*np.pi),T]

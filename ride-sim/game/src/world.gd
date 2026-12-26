@@ -17,4 +17,4 @@ func update(p: Vector3, dt: float) -> void:
 	Ground.stream(p); terrain.update(p); chunks.update(p); sky.tick(dt)
 	for n in parts: n.update(p, dt)
 func busy() -> bool:
-	return chunks.busy() > 0 or not Ground._jobs.is_empty()
+	return chunks.busy() > 0 or chunks._more or not Ground._jobs.is_empty()

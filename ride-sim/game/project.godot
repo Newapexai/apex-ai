@@ -4,11 +4,13 @@ config_version=5
 config/name="Durlești Ride"
 config/version="1.0.0"
 run/main_scene="res://src/main.tscn"
+config/icon="res://icon.png"
 config/features=PackedStringArray("4.7", "Forward Plus")
 boot_splash/show_image=false
 boot_splash/bg_color=Color(0.03, 0.03, 0.035, 1)
 
 [autoload]
+Cfg="*res://src/cfg.gd"
 Ground="*res://src/ground.gd"
 
 [display]

@@ -37,8 +37,11 @@ func _ready() -> void:
 func busy() -> int:
 	return _pending.size()
 
+var _seen := Vector3(1e9, 0, 0); var _more := true
 func update(p: Vector3) -> void:
-	var todo := []
+	if not _more and Vector2(p.x - _seen.x, p.z - _seen.z).length_squared() < 36.0: return
+	if _pending.size() >= 6: return
+	_seen = p; var todo := []
 	for z in N:
 		for x in N:
 			var k := Vector2i(x, z)
@@ -52,6 +55,7 @@ func update(p: Vector3) -> void:
 				if want == 0: _drop(k)
 				else: todo.append([d, k, want])
 	todo.sort_custom(func(a, b): return a[0] < b[0])
+	_more = todo.size() > 6 - _pending.size()
 	for t in todo.slice(0, 6 - mini(_pending.size(), 6)):
 		_request(t[1], t[2])
 
@@ -59,8 +63,7 @@ func _request(k: Vector2i, want: int) -> void:
 	var o := (k.y * N + k.x) * 3
 	_file.seek(_index[o])
 	var z := _file.get_buffer(_index[o + 1]); var n := _index[o + 2]
-	_pending[k] = true
-	WorkerThreadPool.add_task(func() -> void:
+	_pending[k] = WorkerThreadPool.add_task(func() -> void:
 		var r := _parse(z.decompress(n, FileAccess.COMPRESSION_ZSTD), want == 2)
 		_finish.call_deferred(k, want, r))
 
@@ -110,6 +113,7 @@ func _occluder(w: PackedFloat32Array) -> ArrayOccluder3D:
 	return o
 
 func _finish(k: Vector2i, want: int, r: Dictionary) -> void:
+	if _pending.has(k): WorkerThreadPool.wait_for_task_completion(_pending[k])      # hands the finished task back
 	_pending.erase(k)
 	_drop(k)
 	var l := []
@@ -136,3 +140,7 @@ func _finish(k: Vector2i, want: int, r: Dictionary) -> void:
 func _drop(k: Vector2i) -> void:
 	for n in _nodes.get(k, []): n.queue_free()
 	_nodes.erase(k); _state.erase(k); walls.erase(k)
+
+func _exit_tree() -> void:
+	for t in _pending.values(): WorkerThreadPool.wait_for_task_completion(t)
+	_pending.clear()

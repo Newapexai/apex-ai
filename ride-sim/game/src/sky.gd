@@ -13,6 +13,7 @@ var mat := ShaderMaterial.new()
 var phase := 0.0
 var wind_speed := 3.0
 var night := 0.0
+var ssr_level := 0; var vol_level := 0; var gi := false; var live_sky := true; var flash := 0.0
 const LAT := 47.03
 
 func _ready() -> void:
@@ -24,7 +25,7 @@ func _ready() -> void:
 	mat.shader = load("res://shaders/sky.gdshader")
 	mat.set_shader_parameter("cloud_noise", t)
 	var s := Sky.new()
-	s.sky_material = mat; s.radiance_size = Sky.RADIANCE_SIZE_256; s.process_mode = Sky.PROCESS_MODE_REALTIME
+	s.sky_material = mat; s.radiance_size = Sky.RADIANCE_SIZE_256; s.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	env.background_mode = Environment.BG_SKY; env.sky = s
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.ambient_light_sky_contribution = 1.0
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
@@ -46,6 +47,8 @@ func sun_vector(h: float) -> Vector3:
 	var y := sin(la) * sin(dec) + cos(la) * cos(dec) * cos(ha)
 	var ea := -cos(dec) * sin(ha); var no := cos(la) * sin(dec) - sin(la) * cos(dec) * cos(ha)
 	return Vector3(ea, y, -no).normalized()
+
+func sun_height() -> float: return sun_vector(hour).y
 
 func apply() -> void:
 	var s := sun_vector(hour)
@@ -69,6 +72,12 @@ func apply() -> void:
 	env.fog_density = 0.00016 + 0.0009 * rain + 0.012 * fog * fog + 0.00012 * cloud
 	var day := smoothstep(-0.1, 0.3, s.y)
 	env.fog_light_color = Color(0.60, 0.68, 0.78).lerp(Color(0.62, 0.64, 0.66), cloud); env.fog_light_energy = 0.02 + 0.85 * day; env.fog_sun_scatter = 0.15 * (1.0 - cloud)
+	env.ambient_light_energy = 1.0 + flash * 3.0; env.background_energy_multiplier = 1.0 + flash * 2.0
+	# screen-space effects only while they show
+	env.ssr_enabled = ssr_level > 0 and wet > 0.12; env.ssr_max_steps = 40 if ssr_level < 2 else 64; env.ssr_fade_in = 0.12; env.ssr_fade_out = 1.6; env.ssr_depth_tolerance = 0.45
+	env.ssil_enabled = gi and s.y > 0.02; env.ssil_radius = 3.0; env.ssil_intensity = 0.8
+	var vol := vol_level > 0 and (fog > 0.15 or (night > 0.3 and rain + fog > 0.05)); env.volumetric_fog_enabled = vol
+	if vol: env.volumetric_fog_density = 0.004 + 0.030 * fog * fog + 0.004 * rain; env.volumetric_fog_length = 70.0; env.volumetric_fog_albedo = Color(0.9, 0.92, 0.95); env.volumetric_fog_ambient_inject = 0.35 * (1.0 - night); env.volumetric_fog_anisotropy = 0.55; env.volumetric_fog_sky_affect = 0.0
 	RenderingServer.global_shader_parameter_set("sun_dir", s if s.y > -0.12 else moon)
 	RenderingServer.global_shader_parameter_set("night", night)
 	RenderingServer.global_shader_parameter_set("wetness", wet); RenderingServer.global_shader_parameter_set("puddles", pud); RenderingServer.global_shader_parameter_set("rain", rain)

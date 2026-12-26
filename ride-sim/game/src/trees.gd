@@ -8,7 +8,9 @@ var data: PackedFloat32Array
 var start: PackedInt32Array
 var mats: Array[ShaderMaterial] = []
 var imp_mat := ShaderMaterial.new()
-var _cells := {}
+const SOFT := [4.0, 8.0, 14.0]
+var _cells := {}                 # cell -> [trees x, trees z, per variant [tree numbers, transforms], per level and variant [instance, multimesh], per level what is shown]
+var _todo: Array[Vector2i] = []; var _eye := Vector2.ZERO
 var _last := Vector2(1e9, 0)
 var bands := [0.0, 26.0, 75.0, 170.0]
 var scale_lod := 1.0
@@ -35,7 +37,7 @@ func _ready() -> void:
 				m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 				l.append(m)
 			species.append([h, ext, l])
-	for k in 3:
+	for k in 4:       # three detail levels; the fourth is the shadow of the nearest trees, drawn with the second level
 		var m := make_material()
 		mats.append(m)
 	imp_mat.shader = load("res://shaders/impostor.gdshader")
@@ -56,9 +58,8 @@ static func make_material() -> ShaderMaterial:
 
 func set_lod(k: float) -> void:
 	scale_lod = k
-	for i in 3:
-		mats[i].set_shader_parameter("band", Vector2(bands[i], bands[i + 1]) * k)
-		mats[i].set_shader_parameter("soft", [4.0, 8.0, 14.0][i] * k)
+	for i in 4:
+		var j := i % 3; mats[i].set_shader_parameter("band", Vector2(bands[j], bands[j + 1]) * k); mats[i].set_shader_parameter("soft", SOFT[j] * k)
 	imp_mat.set_shader_parameter("near_end", bands[3] * k)
 	_last = Vector2(1e9, 0)
 	for c in _cells.values(): _free_cell(c)
@@ -109,8 +110,9 @@ func _build_impostors() -> void:
 			_imp.append(mm); _imp.append(r)
 
 func update(p: Vector3, _dt: float) -> void:
+	_work(700)
 	if Vector2(p.x, p.z).distance_squared_to(_last) < 16.0: return
-	_last = Vector2(p.x, p.z)
+	var jump := Vector2(p.x, p.z).distance_squared_to(_last) > 900.0; _last = Vector2(p.x, p.z); _eye = _last; _todo.clear()
 	var far: float = bands[3] * scale_lod + 6.0; var want := {}
 	var r := int(ceil(far / CELL)); var cx := int(floor((p.x + HALF) / CELL)); var cz := int(floor((p.z + HALF) / CELL))
 	for z in range(maxi(cz - r, 0), mini(cz + r, 63) + 1):
@@ -118,15 +120,40 @@ func update(p: Vector3, _dt: float) -> void:
 			var k := z * 64 + x
 			if start[k] == start[k + 1]: continue
 			var dx := maxf(maxf(x * CELL - HALF - p.x, p.x - x * CELL + HALF - CELL), 0.0); var dz := maxf(maxf(z * CELL - HALF - p.z, p.z - z * CELL + HALF - CELL), 0.0)
-			var d := sqrt(dx * dx + dz * dz); var dm := d + CELL * 1.42
+			var d := sqrt(dx * dx + dz * dz); var dm := Vector2(maxf(absf(x * CELL - HALF - p.x), absf(x * CELL - HALF + CELL - p.x)), maxf(absf(z * CELL - HALF - p.z), absf(z * CELL - HALF + CELL - p.z))).length()
 			if d > far: continue
 			want[k] = true
 			if not _cells.has(k): _cells[k] = _make_cell(k)
-			for e in _cells[k]:           # [instance, multimesh, lod]
-				var on: bool = d < bands[e[2] + 1] * scale_lod + 5.0 and dm > bands[e[2]] * scale_lod - 16.0
-				RenderingServer.instance_set_visible(e[0], on)
+			for l in 4:
+				var lo: float = bands[l % 3] * scale_lod - (SOFT[l % 3] * scale_lod + 6.0 if l % 3 > 0 else 1.0); var hi: float = bands[l % 3 + 1] * scale_lod + 6.0; var was: int = _cells[k][3][l]
+				if d > hi or dm < lo:
+					if was != 0: _show(k, l, 0)
+				elif d >= lo and dm <= hi:
+					if was != 2: _todo.append(Vector2i(k, l + 8))
+				else: _todo.append(Vector2i(k, l))
 	for k in _cells.keys():
 		if not want.has(k): _free_cell(_cells[k]); _cells.erase(k)
+	if jump: _work(1 << 30)
+
+## refills the lists of the cells at the edge of a detail level, a few per frame
+func _work(budget: int) -> void:
+	while budget > 0 and not _todo.is_empty():
+		var t: Vector2i = _todo.pop_back()
+		if _cells.has(t.x): budget -= start[t.x + 1] - start[t.x]; _show(t.x, t.y & 7, 2 if t.y >= 8 else 1)
+func _show(k: int, l: int, what: int) -> void:
+	var c: Array = _cells[k]; var lists: Array = c[1]; c[3][l] = what; var lo := maxf(bands[l % 3] * scale_lod - (SOFT[l % 3] * scale_lod + 6.0), 0.0); var hi: float = bands[l % 3 + 1] * scale_lod + 6.0; lo = lo * lo if l % 3 > 0 else -1.0; hi *= hi
+	for v in lists.size():
+		var e: Array = c[2][l][v]
+		if what == 0: RenderingServer.instance_set_visible(e[0], false); continue
+		var src: PackedFloat32Array = lists[v]; var n := src.size() / 16; var buf := src; var m := n
+		if what == 1:
+			buf = PackedFloat32Array(); m = 0
+			for i in n:
+				var dx := src[i * 16 + 3] - _eye.x; var dz := src[i * 16 + 11] - _eye.y; var q := dx * dx + dz * dz
+				if q > lo and q < hi: buf.append_array(src.slice(i * 16, i * 16 + 16)); m += 1
+			if m > 0: buf.resize(n * 16)
+		if m > 0: RenderingServer.multimesh_set_buffer(e[1], buf); RenderingServer.multimesh_set_visible_instances(e[1], m)
+		RenderingServer.instance_set_visible(e[0], m > 0)
 
 func _make_cell(k: int) -> Array:
 	var by := {}; var lo := 1e9; var hi := -1e9
@@ -136,18 +163,20 @@ func _make_cell(k: int) -> Array:
 		var b: PackedFloat32Array = by[v]
 		_append(b, i, false); by[v] = b
 		lo = minf(lo, data[i * 6 + 1]); hi = maxf(hi, data[i * 6 + 1] + data[i * 6 + 3] * 1.1)
-	var out := []; var box := AABB(Vector3((k % 64) * CELL - HALF - 5, lo - 1, (k / 64) * CELL - HALF - 5), Vector3(CELL + 10, hi - lo + 2, CELL + 10))
-	for v in by:
-		for l in 3:
-			var mm := _multimesh(by[v], species[v][2][l].get_rid())
-			var r := RenderingServer.instance_create2(mm, get_world_3d().scenario)
-			RenderingServer.instance_geometry_set_material_override(r, mats[l].get_rid())
-			RenderingServer.instance_set_custom_aabb(r, box)
-			out.append([r, mm, l])
-	return out
+	var box := AABB(Vector3((k % 64) * CELL - HALF - 5, lo - 1, (k / 64) * CELL - HALF - 5), Vector3(CELL + 10, hi - lo + 2, CELL + 10)); var lv := []
+	for l in 4:
+		var row := []
+		for v in by:
+			var mm := _multimesh(by[v], species[v][2][l if l < 3 else 1].get_rid()); var r := RenderingServer.instance_create2(mm, get_world_3d().scenario)
+			RenderingServer.instance_geometry_set_material_override(r, mats[l].get_rid()); RenderingServer.instance_set_custom_aabb(r, box); RenderingServer.instance_set_visible(r, false)
+			if l == 0: RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF)
+			elif l == 3: RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+			row.append([r, mm])
+		lv.append(row)
+	return [box, by.values(), lv, [0, 0, 0, 0]]
 
 func _free_cell(c: Array) -> void:
-	for e in c: RenderingServer.free_rid(e[0]); RenderingServer.free_rid(e[1])
+	for row in c[2]: for e in row: RenderingServer.free_rid(e[0]); RenderingServer.free_rid(e[1])
 
 ## trunks within reach of a point, for collisions: [x, z, radius]
 func trunks(x: float, z: float, reach: float) -> Array:

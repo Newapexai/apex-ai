@@ -151,8 +151,7 @@ func stream(p: Vector3, block := false) -> void:
 		if block:
 			_done(k, _decode(raw))
 		else:
-			_jobs[k] = true
-			WorkerThreadPool.add_task(func() -> void:
+			_jobs[k] = WorkerThreadPool.add_task(func() -> void:
 				var im := _decode(raw)
 				_done.call_deferred(k, im))
 
@@ -164,6 +163,7 @@ func _decode(raw: PackedByteArray) -> Image:
 	return im
 
 func _done(k: Vector2i, im: Image) -> void:
+	if _jobs.has(k): WorkerThreadPool.wait_for_task_completion(_jobs[k])
 	_jobs.erase(k)
 	if not _want.has(k) or _free.is_empty(): return
 	var l: int = _free.pop_back()
@@ -171,3 +171,7 @@ func _done(k: Vector2i, im: Image) -> void:
 	_data[k] = im.get_data().slice(0, 512 * 512 * 4)
 	tiles_tex.update_layer(im, l)
 	_page.set_pixel(k.x, k.y, Color((l + 1) / 255.0, 0, 0)); page_tex.update(_page)
+
+func _exit_tree() -> void:
+	for t in _jobs.values(): WorkerThreadPool.wait_for_task_completion(t)
+	_jobs.clear()
