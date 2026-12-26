@@ -8,5 +8,10 @@ and 34 for the phone edition, all passing on 26 December 2026.
 **Not verified:** a real iPhone, a real Windows PC (Wine only), Tailscale with a real account, push delivery to a real device,
 three news feeds (Yahoo Finance, Investing.com, GlobeNewswire), and CoinCap, Stooq and Alpha Vantage, which need a personal key.
 
+## Riding simulator
+`ride-sim/` is a separate project (Godot 4.7, Windows). It uses nothing from the app, and the app uses nothing from it. Start with
+`ride-sim/README.md`. Its physics test and smoke test pass on 26 December 2026. Not verified: a real Windows PC and the frame rate on a real
+graphics card (`ride-sim/docs/performance.md`).
+
 ## Decisions
 See `docs/architecture.md`, `docs/data-providers.md` and `docs/security.md`.

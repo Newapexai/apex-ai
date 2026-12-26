@@ -49,6 +49,7 @@ The raw map data is not in the repository; `tools/world/download` fetches it.
 godot --path game                                             # play from source (import first: godot --headless --path game --import)
 godot --path game --headless res://tests/ride_test.tscn       # physics tests
 godot --path game --headless --fixed-fps 60 res://tests/smoke_test.tscn   # every menu, machine, place, camera and weather
+godot --path game --headless --fixed-fps 60 res://tests/matrix_test.tscn  # 126 rides: every machine, place, weather, day and night
 godot --path game --export-release Windows ../build/win/ride.exe          # needs a display, because it compiles the shaders
 ```
 

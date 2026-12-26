@@ -97,11 +97,16 @@ void fragment() {
 		if (dry > 0.05) m = blend(m, untiled(p / 2.3, MEADOW, big), dry);
 		if (ws > 0.05) m = blend(m, untiled(p / 2.6, SOIL, big), smoothstep(0.25, 0.75, ws + (mid - 0.5) * 0.4));
 		if (wf > 0.05) m = blend(m, untiled(p / 2.2, FOREST, big), smoothstep(0.3, 0.7, wf + (mid - 0.5) * 0.3));
-		float worn = max(wy * 0.75, (1.0 - smoothstep(0.1, 1.3, -max(dp, du) + (mid - 0.5) * 1.1)) * near * (1.0 - kerbed)) + (mid - 0.5) * 0.45;
-		if (worn > 0.3) m = blend(m, untiled(p / 2.1, DIRT, mid), smoothstep(0.3, 0.95, worn) * 0.95);
+		// the colour of the aerial picture belongs to the plants, not to bare soil
 		vec3 lum = vec3(dot(m.alb, vec3(0.3, 0.6, 0.1)));
 		vec3 st = sat / max(dot(sat, vec3(0.3, 0.6, 0.1)), 0.02);
 		m.alb *= mix(vec3(1.0), mix(vec3(1.0), st, 0.55), 1.0 - wf * 0.7) * (0.82 + 0.36 * big);
+		float worn = max(wy * 0.75, (1.0 - smoothstep(0.1, 1.3, -max(dp, du) + (mid - 0.5) * 1.1)) * near * (1.0 - kerbed)) + (mid - 0.5) * 0.45;
+		if (worn > 0.3) {
+			Mat d = untiled(p / 2.1, DIRT, mid); d.alb *= (0.82 + 0.36 * big) * (1.0 - 0.24 * wf);
+			if (wf > 0.05) d = blend(d, untiled(p / 2.2, FOREST, big), smoothstep(0.35, 0.70, fine * 0.55 + mid * 0.45) * 0.80 * wf);
+			m = blend(m, d, smoothstep(0.3, 0.95, worn) * 0.95);
+		}
 	}
 	float rough_ground = 1.0;
 	// ---- gravel, earth tracks, pavements

@@ -66,7 +66,7 @@ func follow(T: Transform3D, r: Ride, rider: Rider, m: Machine, dt: float, sky: N
 func _finish(r: Ride, sky: Node3D, dt: float) -> void:
 	var l := lens(); cam.fov = l.y; var n: float = sky.night; att.auto_exposure_enabled = Cfg.d.autoexp; att.auto_exposure_scale = lerpf(0.180, 0.045, n)
 	wetlens = move_toward(wetlens, clampf(sky.rain * 1.3 + (0.35 if sky.pud > 0.4 and absf(r.v) > 6 else 0.0), 0, 1) if Cfg.d.drops else 0.0, dt * (0.10 if sky.rain > 0.02 else 0.05))
-	post.set_shader_parameter("alpha", l.x); post.set_shader_parameter("grain", Cfg.d.grain * lerpf(0.010, 0.050, clampf(n * 1.0 + 0.25 * sky.cloud, 0, 1))); post.set_shader_parameter("ca", 0.0011 * Cfg.d.lens); post.set_shader_parameter("drops", wetlens); post.set_shader_parameter("vig", 0.26 * Cfg.d.lens)
+	post.set_shader_parameter("alpha", l.x); post.set_shader_parameter("grain", Cfg.d.grain * lerpf(0.010, 0.050, clampf(n * 1.0 + 0.25 * sky.cloud, 0, 1))); post.set_shader_parameter("ca", 0.0003 * Cfg.d.lens); post.set_shader_parameter("drops", wetlens); post.set_shader_parameter("vig", 0.26 * Cfg.d.lens)
 	if blur:
 		# a small sensor picks a fast shutter in daylight and a slow one in the dark
 		var sh := [0.0, lerpf(1.0 / 900.0, 1.0 / 60.0, clampf(n + smoothstep(0.35, -0.02, sky.sun_height()) * 0.35 + sky.cloud * 0.12, 0, 1)), 1.0 / 60.0][Cfg.d.blur] as float; blur.shutter = clampf(sh / maxf(dt, 0.004), 0.0, 1.2); blur.enabled = sh > 0.0

@@ -4,7 +4,7 @@ render_mode cull_back;
 void fragment() {
 	vec2 uv = UV / SC[layer]; vec4 a = texture(albedo_arr, vec3(uv, float(layer)));
 	
-	vec4 n = texture(normal_arr, vec3(uv, float(layer)));
+	vec4 n = texture(normal_arr, vec3(uv, float(layer)), 0.6); n.rg = mix(n.rg, vec2(0.5), 0.75 * smoothstep(18.0, 70.0, length(VERTEX)));   // profiles finer than the pixels would ripple
 	vec3 c = a.rgb * to_lin(tint.rgb) * 1.35; float up = clamp(wn.y, 0.0, 1.0);
 	// weathering: rain streaks under edges, dirt near the ground, moss on shaded roofs
 	float st = vnoise(vec2(dot(wpos.xz, vec2(wn.z, -wn.x)) * 2.3 + 7.0, wpos.y * 0.25)), bl = vnoise(wpos.xz * 0.35 + wpos.y * 0.2);
