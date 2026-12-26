@@ -255,7 +255,7 @@ export const en: Dictionary = {
     subtotal: "Subtotal",
     discount: "Discount",
     shipping: "Delivery",
-    shippingLater: "Worked out below",
+    shippingLater: "Choose a district",
     free: "Free",
     total: "Total",
     checkout: "Checkout",

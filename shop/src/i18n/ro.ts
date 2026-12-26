@@ -255,7 +255,7 @@ export const ro = {
     subtotal: "Subtotal",
     discount: "Reducere",
     shipping: "Livrare",
-    shippingLater: "Se calculează mai jos",
+    shippingLater: "Alegeți raionul",
     free: "Gratuit",
     total: "Total",
     checkout: "Finalizează comanda",

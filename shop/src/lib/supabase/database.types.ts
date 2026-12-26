@@ -447,6 +447,11 @@ isOneToOne: false
 "cancel_my_order":
 { Args: { "p_order": string }; Returns: undefined
                            },
+"customer_list":
+{ Args: { "p_limit"?: number,"p_search"?: string }; Returns: {
+              "email": string,"full_name": string,"last_order": string,"orders": number,"phone": string,"role": Database["public"]['Enums']["app_role"],"spent": number,"user_id": string
+            }[]
+                           },
 "has_received":
 { Args: { "p_product": string }; Returns: boolean
                            },
@@ -476,6 +481,9 @@ isOneToOne: false
                            },
 "sales_overview":
 { Args: { "p_from": string,"p_include_demo"?: boolean,"p_to": string }; Returns: Json
+                           },
+"save_product":
+{ Args: { "p": Json }; Returns: string
                            },
 "set_order_status":
 { Args: { "p_note"?: string,"p_order": string,"p_public"?: boolean,"p_status": Database["public"]['Enums']["order_status"],"p_tracking"?: string }; Returns: undefined

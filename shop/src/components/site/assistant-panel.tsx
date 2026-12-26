@@ -64,7 +64,7 @@ export default function AssistantPanel({ open, question }: { open: boolean; ques
     // A question that came with the button is sent once.
     if (open && question && asked.current !== question) {
       asked.current = question;
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- starts a request, as if the visitor had typed it
+       
       void send(question);
     }
   });

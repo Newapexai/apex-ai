@@ -49,6 +49,8 @@ const nextConfig: NextConfig = {
     dangerouslyAllowLocalIP: supabase?.hostname === "127.0.0.1",
   },
   experimental: {
+    // forbidden(): a signed-in customer who opens /admin gets a real 403.
+    authInterrupts: true,
     serverActions: { bodySizeLimit: "2mb" },
   },
   async headers() {

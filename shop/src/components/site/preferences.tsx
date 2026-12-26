@@ -15,15 +15,16 @@ function subscribe(listener: () => void) {
 export const useCurrency = (): Currency =>
   useSyncExternalStore(subscribe, () => (document.documentElement.dataset.currency === "EUR" ? "EUR" : "MDL"), () => "MDL");
 
+function choose(next: Currency) {
+  document.documentElement.dataset.currency = next;
+  try {
+    localStorage.setItem("shop.currency", next);
+  } catch {}
+}
+
 export function CurrencySwitch() {
   const { t } = useI18n();
   const currency = useCurrency();
-  const choose = (next: Currency) => {
-    document.documentElement.dataset.currency = next;
-    try {
-      localStorage.setItem("shop.currency", next);
-    } catch {}
-  };
   return (
     <div role="group" aria-label={t.nav.currency} className="flex">
       {(["MDL", "EUR"] as const).map((option) => (

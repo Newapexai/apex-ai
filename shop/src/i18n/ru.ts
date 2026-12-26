@@ -255,7 +255,7 @@ export const ru: Dictionary = {
     subtotal: "Товары",
     discount: "Скидка",
     shipping: "Доставка",
-    shippingLater: "Рассчитайте ниже",
+    shippingLater: "Выберите район",
     free: "Бесплатно",
     total: "Итого",
     checkout: "Оформить заказ",

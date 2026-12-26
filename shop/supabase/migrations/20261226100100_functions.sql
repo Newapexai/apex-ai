@@ -500,6 +500,93 @@ begin
   return v_result;
 end $$;
 
+-- Accounts and guests in one list, joined by e-mail address.
+create function public.customer_list(p_search text default '', p_limit int default 100) returns table (
+  user_id uuid, email text, full_name text, phone text, role public.app_role, orders bigint, spent numeric, last_order timestamptz
+)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_staff() then raise exception 'forbidden' using errcode = '42501'; end if;
+  return query
+  with bought as (
+    select lower(o.email) as mail, (array_agg(o.full_name order by o.created_at desc))[1] as name,
+      (array_agg(o.phone order by o.created_at desc))[1] as tel, count(*) filter (where not o.is_demo) as n,
+      coalesce(sum(o.total) filter (where o.payment_status = 'paid' and not o.is_demo), 0) as paid, max(o.created_at) as latest
+    from public.orders o group by lower(o.email)
+  )
+  select p.id, coalesce(p.email, b.mail), coalesce(nullif(p.full_name, ''), b.name, ''), coalesce(nullif(p.phone, ''), b.tel, ''),
+    p.role, coalesce(b.n, 0), coalesce(b.paid, 0), b.latest
+  from public.profiles p full join bought b on b.mail = lower(p.email)
+  where trim(coalesce(p_search, '')) = ''
+     or strpos(lower(concat_ws(' ', p.email, b.mail, p.full_name, b.name, p.phone, b.tel)), lower(trim(p_search))) > 0
+  order by b.latest desc nulls last, p.created_at desc limit least(p_limit, 500);
+end $$;
+
+-- Saves a product with its versions, pictures and compatibility in one transaction. Runs with the caller's own rights,
+-- so the access rules in 20261226100200_security.sql apply to every statement.
+create function public.save_product(p jsonb) returns uuid
+language plpgsql security invoker set search_path = '' as $$
+declare
+  r public.products%rowtype := jsonb_populate_record(null::public.products, p);
+  v jsonb;
+  v_variant uuid;
+  v_sort int := 0;
+begin
+  if not public.is_staff() then raise exception 'forbidden' using errcode = '42501'; end if;
+  if jsonb_array_length(coalesce(p -> 'variants', '[]')) = 0 then raise exception 'no_variants' using errcode = 'P0001'; end if;
+  if r.id is null then
+    insert into public.products (slug, name, brand_id, category_id, status, price, compare_at_price, summary, description, motor_layout,
+      motor_power_w, peak_power_w, battery_v, battery_ah, battery_wh, range_km, top_speed_kmh, charge_time_h, suspension, brakes,
+      tire_size_in, weight_kg, max_load_kg, water_rating, is_foldable, removable_battery, extra_specs, spec_source_url, warranty_months,
+      shipping_weight_kg, is_featured, is_staff_pick, is_demo)
+    values (r.slug, r.name, r.brand_id, r.category_id, r.status, r.price, r.compare_at_price, r.summary, r.description, r.motor_layout,
+      r.motor_power_w, r.peak_power_w, r.battery_v, r.battery_ah, r.battery_wh, r.range_km, r.top_speed_kmh, r.charge_time_h, r.suspension,
+      r.brakes, r.tire_size_in, r.weight_kg, r.max_load_kg, r.water_rating, r.is_foldable, r.removable_battery, r.extra_specs,
+      r.spec_source_url, r.warranty_months, r.shipping_weight_kg, r.is_featured, r.is_staff_pick, r.is_demo)
+    returning id into r.id;
+  else
+    update public.products set
+      slug = r.slug, name = r.name, brand_id = r.brand_id, category_id = r.category_id, status = r.status, price = r.price,
+      compare_at_price = r.compare_at_price, summary = r.summary, description = r.description, motor_layout = r.motor_layout,
+      motor_power_w = r.motor_power_w, peak_power_w = r.peak_power_w, battery_v = r.battery_v, battery_ah = r.battery_ah,
+      battery_wh = r.battery_wh, range_km = r.range_km, top_speed_kmh = r.top_speed_kmh, charge_time_h = r.charge_time_h,
+      suspension = r.suspension, brakes = r.brakes, tire_size_in = r.tire_size_in, weight_kg = r.weight_kg, max_load_kg = r.max_load_kg,
+      water_rating = r.water_rating, is_foldable = r.is_foldable, removable_battery = r.removable_battery, extra_specs = r.extra_specs,
+      spec_source_url = r.spec_source_url, warranty_months = r.warranty_months, shipping_weight_kg = r.shipping_weight_kg,
+      is_featured = r.is_featured, is_staff_pick = r.is_staff_pick, is_demo = r.is_demo
+    where id = r.id;
+    if not found then raise exception 'product_not_found' using errcode = 'P0001'; end if;
+  end if;
+
+  delete from public.product_variants where product_id = r.id and id not in (
+    select (e ->> 'id')::uuid from jsonb_array_elements(p -> 'variants') e where e ->> 'id' is not null);
+  for v in select * from jsonb_array_elements(p -> 'variants') loop
+    v_sort := v_sort + 1;
+    if v ->> 'id' is null then
+      insert into public.product_variants (product_id, sku, title, image_url, price, low_stock_threshold, is_active, sort)
+      values (r.id, v ->> 'sku', nullif(v -> 'title', 'null'), v ->> 'image_url', (v ->> 'price')::numeric, (v ->> 'low_stock_threshold')::int,
+        (v ->> 'is_active')::boolean, v_sort) returning id into v_variant;
+      if coalesce((v ->> 'stock')::int, 0) > 0 then perform public.adjust_stock(v_variant, (v ->> 'stock')::int, 'first stock'); end if;
+    else
+      update public.product_variants set sku = v ->> 'sku', title = nullif(v -> 'title', 'null'), image_url = v ->> 'image_url',
+        price = (v ->> 'price')::numeric, low_stock_threshold = (v ->> 'low_stock_threshold')::int, is_active = (v ->> 'is_active')::boolean, sort = v_sort
+      where id = (v ->> 'id')::uuid and product_id = r.id;
+    end if;
+  end loop;
+
+  delete from public.product_media where product_id = r.id;
+  insert into public.product_media (product_id, type, url, poster_url, alt, fit, source_url, sort)
+  select r.id, (e ->> 'type')::public.media_type, e ->> 'url', e ->> 'poster_url', nullif(e -> 'alt', 'null'), e ->> 'fit', e ->> 'source_url', n
+  from jsonb_array_elements(coalesce(p -> 'media', '[]')) with ordinality as m (e, n);
+
+  delete from public.compatibility where accessory_id = r.id;
+  insert into public.compatibility (accessory_id, vehicle_id)
+  select r.id, value::uuid from jsonb_array_elements_text(coalesce(p -> 'fits_vehicles', '[]'));
+  insert into public.compatibility (accessory_id, vehicle_kind)
+  select r.id, value::public.product_kind from jsonb_array_elements_text(coalesce(p -> 'fits_kinds', '[]'));
+  return r.id;
+end $$;
+
 create function public.hit_rate_limit(p_key text, p_max int, p_seconds int) returns boolean
 language plpgsql security definer set search_path = '' as $$
 declare v_window timestamptz := to_timestamp(floor(extract(epoch from now()) / p_seconds) * p_seconds); v_hits int;

@@ -30,6 +30,8 @@ grant execute on function public.cancel_my_order(uuid) to authenticated;
 grant execute on function public.record_payment(uuid, public.payment_method, public.payment_status, numeric, text) to authenticated;
 grant execute on function public.sales_overview(date, date, boolean) to authenticated;
 grant execute on function public.remove_demo_data() to authenticated;
+grant execute on function public.customer_list(text, int) to authenticated;
+grant execute on function public.save_product(jsonb) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Catalogue and content: visitors read what is published, staff manage everything

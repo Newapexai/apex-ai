@@ -3,6 +3,7 @@
 import { Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 import type { SavedAddress } from "@/components/cart/checkout-form";
+import { ActionForm } from "@/components/ui/action-form";
 import { Field } from "@/components/ui/field";
 import { Submit } from "@/components/ui/submit";
 import { useI18n } from "@/i18n/client";
@@ -16,7 +17,7 @@ export function ProfileForm({ profile }: { profile: { full_name: string; phone: 
   const [state, action] = useActionState(updateProfile, start);
   const id = useId();
   return (
-    <form action={action} className="grid max-w-2xl gap-5 sm:grid-cols-2">
+    <ActionForm action={action} className="grid max-w-2xl gap-5 sm:grid-cols-2">
       <Field label={t.checkout.email} name="email" type="email" value={profile.email} readOnly disabled />
       <Field label={t.checkout.name} name="full_name" autoComplete="name" required minLength={2} defaultValue={profile.full_name} />
       <Field label={t.checkout.phone} name="phone" type="tel" autoComplete="tel" defaultValue={profile.phone} />
@@ -28,7 +29,7 @@ export function ProfileForm({ profile }: { profile: { full_name: string; phone: 
         <Submit>{t.account.save}</Submit>
         <p role="status" className={`text-sm ${state.error ? "text-signal" : "text-ok"}`}>{state.ok ? t.account.saved : state.error ? t.auth.errors[state.error === "server" ? "server" : "invalid"] : ""}</p>
       </div>
-    </form>
+    </ActionForm>
   );
 }
 
@@ -70,7 +71,7 @@ function AddressForm({ address, regions, onClose }: { address?: SavedAddress; re
   const close = useRef(onClose);
   useEffect(() => { if (state.ok) close.current(); }, [state]);
   return (
-    <form action={action} className="grid gap-5 sm:grid-cols-2">
+    <ActionForm action={action} className="grid gap-5 sm:grid-cols-2">
       <h3 className="text-2xl sm:col-span-2">{address ? t.account.editAddress : t.account.addAddress}</h3>
       <input type="hidden" name="id" value={address?.id ?? ""} />
       <Field label={c.name} name="full_name" autoComplete="name" required minLength={2} defaultValue={address?.full_name} />
@@ -85,7 +86,7 @@ function AddressForm({ address, regions, onClose }: { address?: SavedAddress; re
       <label className="flex items-center gap-3 sm:col-span-2"><input type="checkbox" name="is_default" className="check" defaultChecked={address?.is_default} />{t.account.makeDefault}</label>
       {state.error && <p role="alert" className="text-sm text-signal sm:col-span-2">{t.auth.errors[state.error === "server" ? "server" : "invalid"]}</p>}
       <div className="flex gap-3 sm:col-span-2"><Submit>{t.account.save}</Submit><button type="button" className="btn btn-quiet" onClick={onClose}>{t.account.cancel}</button></div>
-    </form>
+    </ActionForm>
   );
 }
 
@@ -97,7 +98,7 @@ export function ReviewForm({ productId, name }: { productId: string; name: strin
   const [rating, setRating] = useState(0);
   if (!open) return <button type="button" className="btn btn-ghost" onClick={() => setOpen(true)}>{r.write}<span className="sr-only">: {name}</span></button>;
   return (
-    <form action={action} className="mt-4 max-w-xl basis-full space-y-5">
+    <ActionForm action={action} className="mt-4 max-w-xl basis-full space-y-5">
       <fieldset>
         <legend className="label">{r.rating}</legend>
         <div className="flex">
@@ -113,6 +114,6 @@ export function ReviewForm({ productId, name }: { productId: string; name: strin
       <Field label={r.body} name="body" multiline required minLength={10} maxLength={4000} />
       {state.error && <p role="alert" className="text-sm text-signal">{state.error === "server" ? t.auth.errors.server : r.errors[state.error]}</p>}
       <div className="flex gap-3"><Submit>{r.submit}</Submit><button type="button" className="btn btn-quiet" onClick={() => setOpen(false)}>{t.account.cancel}</button></div>
-    </form>
+    </ActionForm>
   );
 }

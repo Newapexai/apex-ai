@@ -53,6 +53,8 @@ async function Account({ locale, searchParams }: { locale: Locale; searchParams:
           {query.password === "1" && <p role="status" className="mt-3 text-ok">{t.auth.passwordSaved}</p>}
         </div>
         <div className="flex flex-wrap gap-3">
+          {/* The admin has its own root layout, so this is a full page load. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           {profile && profile.role !== "customer" && <a href="/admin" className="btn btn-primary"><LayoutDashboard className="size-4" aria-hidden />{a.admin}</a>}
           <LogoutButton label={a.logout} to={`/${locale}`} />
         </div>
