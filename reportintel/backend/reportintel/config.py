@@ -68,7 +68,7 @@ class Settings(BaseSettings):
                 raise ValueError("set a random value of at least 32 characters for: " + ", ".join("RI_" + w.upper() for w in weak))
             if len({self.key_pepper, self.data_key, self.signer_secret}) < 3:
                 raise ValueError("RI_KEY_PEPPER, RI_DATA_KEY and RI_SIGNER_SECRET must differ")
-            if not self.public_url.startswith("https://"):
+            if not self.public_url.startswith("https://") and self.public_url != "http://localhost":  # the own computer needs no https
                 raise ValueError("RI_PUBLIC_URL must be https in production")
         return self
 

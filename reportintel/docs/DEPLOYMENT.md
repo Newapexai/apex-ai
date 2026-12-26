@@ -45,6 +45,23 @@ mainnet. Then:
    `charge.refunded` and `charge.dispute.created`; its secret into `.env`; `docker compose up -d`. Pay once in test mode.
 5. Add terms, privacy policy and imprint (docs/LEGAL.md).
 
+## On your own Windows PC
+
+For trying it yourself. Bot, trades and stop-loss work only while the PC is on, awake and online. The dashboard opens in the PC's browser, not on a phone.
+Needs Windows 10 or 11 (64 bit) and 8 GB of memory.
+
+1. PowerShell as administrator: `wsl --install -d Ubuntu-24.04`, restart, choose a user name and password in the Ubuntu window.
+2. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/), start it, Settings → Resources → WSL integration → switch on Ubuntu-24.04.
+3. In the Ubuntu window, with `sudo`: the installer line from above. As the domain enter `localhost`.
+4. Phantom as an extension in Chrome, Edge or Brave. In Telegram Desktop send `/dashboard`, copy the link into that browser.
+5. Windows settings → Power: never sleep. Docker Desktop → Settings → General: start with Windows.
+
+The trading wallets are in Docker's storage on this PC, their copies in `/opt/reportintel/reportintel/backups` inside Ubuntu. "Reset to factory defaults" in Docker
+Desktop or removing Ubuntu deletes them. Withdraw your SOL before such steps, and keep the master key somewhere else.
+
+To open it to phones and customers later: point the domain to your address, forward the ports 80 and 443 in the router to the PC, then
+`python3 scripts/setup.py --change-domain app.example.com && docker compose up -d`. Secrets and wallets stay.
+
 ## Daily
 
 ```bash

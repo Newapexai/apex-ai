@@ -356,9 +356,9 @@ class Bot:
         text = "🖥 <b>Your dashboard</b>\n\nThe link works once and for five minutes. Do not share it.\nOn a phone, choose Phantom when you want to connect a wallet or sign."
         if not url.startswith("https://"):
             text = (
-                "🖥 <b>The dashboard is not online yet</b>\n\nIt needs a public web address, and this bot has none at the moment. "
-                "Connecting Phantom and trading become available with it. Scanner, analysis and alerts work here in the chat.\n\n"
-                f"For the operator: on the computer the bot runs on, and only there, this link works once and for five minutes.\n<code>{url}</code>"
+                "🖥 <b>Your dashboard</b>\n\nReportIntel runs without a public web address. The dashboard therefore opens <b>only in the browser of the "
+                "computer it runs on</b>, not on a phone.\n\nThe link works once and for five minutes. Tap it to copy, and open it on that computer:\n"
+                f"<code>{url}</code>"
             )
         return text, buttons
 

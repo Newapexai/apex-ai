@@ -44,16 +44,35 @@ def ask(question: str, hint: str, given: str | None, pattern: str = "", secret: 
         print("  This does not look right. Please try again.")
 
 
+def address(domain: str) -> dict[str, str]:
+    """With "localhost" everything stays on this computer: no web address, no router, no certificate."""
+    if domain == "localhost":
+        return {"RI_DOMAIN": "http://localhost", "RI_PUBLIC_URL": "http://localhost", "RI_BIND": "127.0.0.1:"}
+    return {"RI_DOMAIN": domain, "RI_PUBLIC_URL": f"https://{domain}", "RI_BIND": ""}
+
+
+def change_domain(env: Path, domain: str) -> None:
+    if not env.exists():
+        raise SystemExit("There is no configuration yet. Run this script without --change-domain first.")
+    new, lines = address(domain), env.read_text().splitlines()
+    lines = [f"{k}={new.pop(k)}" if (k := x.split("=", 1)[0]) in new else x for x in lines]
+    env.write_text("\n".join([*lines, *(f"{k}={v}" for k, v in new.items())]) + "\n")
+    print("Changed. Now run: docker compose up -d")
+
+
 def main() -> None:
     a = argparse.ArgumentParser(description=__doc__)
     a.add_argument("--domain", help="only this value, without questions; the rest is filled in by hand in .env")
-    domain = a.parse_args().domain
-    env, signer = ROOT / ".env", ROOT / ".env.signer"
+    a.add_argument("--change-domain", metavar="DOMAIN", help="changes only the address of an existing installation; all secrets and wallets stay")
+    args, env, signer = a.parse_args(), ROOT / ".env", ROOT / ".env.signer"
+    if args.change_domain:
+        return change_domain(env, args.change_domain)
+    domain = args.domain
     if env.exists() or signer.exists():
         raise SystemExit("There is already a configuration. Nothing was changed: new secrets would make existing keys and wallets useless.")
     more: dict[str, str] = {}
     quiet = domain is not None
-    domain = ask("Domain", "for example app.example.com, without https. It must already point to this server.",
+    domain = ask("Domain", "for example app.example.com, without https. It must already point to this server.\n  Enter localhost to use ReportIntel only on this computer.",
                  domain and domain.strip().removeprefix("https://").strip("/"), r"[a-z0-9.-]+")
     if not quiet:
         while True:
@@ -69,14 +88,14 @@ def main() -> None:
             "RI_TELEGRAM_BOT_USERNAME": name,
             "RI_TELEGRAM_ADMIN_IDS": ask("Your Telegram id", "a number, @userinfobot tells you. This account becomes the administrator.", None, r"\d{3,}(,\d{3,})*"),
             "RI_JUPITER_API_KEY": ask("Jupiter key", "free from portal.jup.ag. Enter leaves it out.", None, secret=True),
-            "RI_STRIPE_SECRET_KEY": ask("Stripe secret key", "sk_live_… or sk_test_…, optional. Enter leaves it out.", None, r"((sk|rk)_(live|test)_\w+)?", secret=True),
-            "RI_STRIPE_WEBHOOK_SECRET": ask("Stripe webhook secret", f"whsec_… of the webhook https://{domain}/api/stripe/webhook, optional.", None, r"(whsec_\w+)?", secret=True),
+            "RI_STRIPE_SECRET_KEY": "" if domain == "localhost" else ask("Stripe secret key", "sk_live_… or sk_test_…, optional. Enter leaves it out.", None, r"((sk|rk)_(live|test)_\w+)?", secret=True),
+            "RI_STRIPE_WEBHOOK_SECRET": "" if domain == "localhost" else ask("Stripe webhook secret", f"whsec_… of the webhook https://{domain}/api/stripe/webhook, optional.", None, r"(whsec_\w+)?", secret=True),
         }
         rpc = ask("Solana RPC address", "https://… of your provider. Enter uses only the free public one.", None, r"(https://\S+)?")
         more["RI_RPC_URLS"] = ",".join(dict.fromkeys(x for x in (rpc, PUBLIC_RPC) if x))
     s = {k: secrets.token_hex(32) for k in ("db", "admin", "redis", "pepper", "data", "signer", "master")}
     write(env, fill(".env.example", {
-        "RI_DOMAIN": domain, "RI_PUBLIC_URL": f"https://{domain}", "RI_POSTGRES_ADMIN_PASSWORD": s["admin"], "RI_DB_PASSWORD": s["db"], "RI_REDIS_PASSWORD": s["redis"],
+        **address(domain), "RI_POSTGRES_ADMIN_PASSWORD": s["admin"], "RI_DB_PASSWORD": s["db"], "RI_REDIS_PASSWORD": s["redis"],
         "RI_KEY_PEPPER": s["pepper"], "RI_DATA_KEY": s["data"], "RI_SIGNER_SECRET": s["signer"],
         "RI_DATABASE_URL": f"postgresql+asyncpg://reportintel:{s['db']}@postgres:5432/reportintel", "RI_REDIS_URL": f"redis://:{s['redis']}@redis:6379/0", **more}))
     write(signer, fill(".env.signer.example", {"RI_SIGNER_MASTER_KEY": s["master"], "RI_SIGNER_SECRET": s["signer"],

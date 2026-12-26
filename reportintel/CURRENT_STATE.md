@@ -33,6 +33,7 @@ in the rating; no token is rated below 10.
 
 - `pytest`: 79 tests.
 - Browser test: 17 steps, from the first message to a withdrawal.
+- `LOCAL=1 deploy/test.sh`: the installation for one's own computer (`http://localhost`). Not yet tried on a real Windows PC.
 - `deploy/test.sh`: the same against the built images behind https, then a restore of all data on an empty server.
 - `pip-audit`, `npm audit`: no known vulnerabilities. Repeated weekly by the workflow.
 
