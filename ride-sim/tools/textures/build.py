@@ -1,4 +1,4 @@
-import sys; from lib import *; import procedural as P, decals
+import sys; from lib import *; import procedural as P, decals, scans
 def ground():
     return [P.asphalt(1,(82,82,84),20,(56,56,58),.45),P.asphalt(11,(122,117,110),30,(88,84,79),.70,.6,26),P.gravel(21),P.dirt(31),
      P.litter(41,[(88,103,56),(103,117,66),(77,90,49),(120,125,74),(138,131,90)],5200,34,2.6,(66,62,40),True),P.litter(42,[(150,140,92),(168,154,104),(128,128,70),(108,118,58),(182,168,120)],5200,38,2.2,(92,78,54),True),
@@ -10,5 +10,5 @@ def build():
     return r
 if __name__=='__main__':
     from multiprocessing import Process
-    js=[Process(target=lambda:pack(ground(),'ground',5,1024)),Process(target=lambda:pack(build(),'build',6,1024)),Process(target=decals.main),Process(target=P.windows)]
+    js=[Process(target=lambda:pack(scans.use(ground(),scans.GROUND,name='ground'),'ground',5,1024)),Process(target=lambda:pack(scans.use(build(),scans.BUILD),'build',6,1024)),Process(target=decals.main),Process(target=P.windows)]
     [p.start() for p in js]; [p.join() for p in js]; sys.exit(max(p.exitcode for p in js))

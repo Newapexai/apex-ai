@@ -27,6 +27,6 @@ def main():
     for k in range(4):                                                     # oil and drips
         d=np.hypot(x-.5,y-.5)*2+(fbm(S,400+k,2,2,40)-.5)*1.1; m=(1-ss(.25,.85,d))*.55*vig; L.append((np.zeros((S,S,3),np.float32)+col(20,20,21),m,np.full((S,S,2),.5,np.float32),.55,1.))
     for k in range(4):                                                     # tar-sealed joint
-        c=.5+(fbm(S,500+k,2.2,1,10)[S//2][None]-.5)*.7; d=np.abs(y-c)+(g-.5)*.05; m=(1-ss(.10,.15,d))*ss(0,.03,np.minimum(x,1-x)); L.append((col(26,26,27)*(.8+.5*g[...,None]),m*.95,normal(blur(m,3),3),.52,1.))
+        c=.5+(fbm(S,500+k,2.2,1,10)[S//2][None]-.5)*.7; d=np.abs(y-c)+(g-.5)*.05; m=(1-ss(.10,.15,d))*ss(0,.03,np.minimum(x,1-x)); L.append((col(26,26,27)*(.8+.5*g[...,None]),m*.95,normal(blur(m,3),2.2),.80,1.))
     while len(L)<28: L.append(L[-1])
     a=small(P.asphalt(9,(150,150,150),60,(60,60,60),.6)[0]); L.append((a,1.,np.full((S,S,2),.5,np.float32),.8,1.)); pack(L,'deco',8,S,93)

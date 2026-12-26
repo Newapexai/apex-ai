@@ -23,7 +23,7 @@ func _ready() -> void:
 	noise.frequency = 1.0; noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	cam.near = 0.045; cam.far = 14000.0; add_child(cam); cam.current = true; att.auto_exposure_enabled = true; att.auto_exposure_scale = 0.155; att.auto_exposure_speed = 1.6; att.auto_exposure_min_sensitivity = 45.0; att.auto_exposure_max_sensitivity = 620.0; cam.attributes = att
 	if DisplayServer.get_name() != "headless" and RenderingServer.get_rendering_device():
-		blur = load("res://src/blur.gd").new(); var c := Compositor.new(); c.compositor_effects = [blur]; cam.compositor = c
+		blur = load("res://src/blur.gd").new(); blur.near = cam.near; blur.far = cam.far; var c := Compositor.new(); c.compositor_effects = [blur]; cam.compositor = c
 	post.shader = load("res://shaders/lens.gdshader"); rect.material = post; rect.set_anchors_preset(Control.PRESET_FULL_RECT); rect.mouse_filter = Control.MOUSE_FILTER_IGNORE; layer.layer = 1; layer.add_child(rect); add_child(layer)
 
 func snap() -> void: _seen = false; look = Vector2.ZERO
@@ -57,14 +57,14 @@ func follow(T: Transform3D, r: Ride, rider: Rider, m: Machine, dt: float, sky: N
 	match mt:
 		0: pos = T * (rider.chest + (Vector3(0, 0.118, 0.066) if rider.seated else Vector3(0, 0.055, 0.030)) + sway + Vector3(0, r.yr * 0.55, 0))
 		1: pos = T * (rider.eye + Vector3(0, 0.03, 0.075) + sway * 1.4 + Vector3(0, r.yr * 0.75, 0))
-		2: pos = T * (m.steer * (((m.marks.grip_l0 + m.marks.grip_r0) as Vector3) * 0.5 + (Vector3(0, 0.115, 0.02) if rider.seated else Vector3(0, 0.12, 0.0))))
+		2: pos = T * (m.steer * (((m.marks.grip_l0 + m.marks.grip_r0) as Vector3) * 0.5 + (Vector3(0, 0.075, -0.15) if rider.seated else Vector3(0, 0.075, -0.17))))
 		3:
 			var want := r.pos - Ride.fwd(y + look.x) * (2.75 if r.crash <= 0.0 else 3.2) + Vector3(0, 1.42 + sin(-look.y) * 2.0, 0); want.y = maxf(want.y, Ground.height(want.x, want.z) + 0.35); far = far.lerp(want, 1.0 - exp(-dt * 11.0)) if far.distance_to(want) < 9.0 else want; var tg := r.pos + Vector3(0, 0.98, 0) + Ride.fwd(r.yaw) * 0.5
 			look_at_from_position(far, tg, Vector3.UP); _finish(r, sky, dt); return
 	global_transform = Transform3D(bs * Basis(Vector3.UP, look.x) * Basis(Vector3.RIGHT, p + tilt + idle.x + _kp.x + look.y), pos); _finish(r, sky, dt)
 
 func _finish(r: Ride, sky: Node3D, dt: float) -> void:
-	var l := lens(); cam.fov = l.y; var n: float = sky.night; att.auto_exposure_enabled = Cfg.d.autoexp; att.auto_exposure_scale = lerpf(0.180, 0.045, n)
+	var l := lens(); cam.fov = l.y; var n: float = sky.night; att.auto_exposure_enabled = Cfg.d.autoexp; att.auto_exposure_scale = lerpf(0.180 * (1.0 + 0.40 * smoothstep(0.55, 1.0, sky.cloud)), 0.058, n)
 	wetlens = move_toward(wetlens, clampf(sky.rain * 1.3 + (0.35 if sky.pud > 0.4 and absf(r.v) > 6 else 0.0), 0, 1) if Cfg.d.drops else 0.0, dt * (0.10 if sky.rain > 0.02 else 0.05))
 	post.set_shader_parameter("alpha", l.x); post.set_shader_parameter("grain", Cfg.d.grain * lerpf(0.010, 0.050, clampf(n * 1.0 + 0.25 * sky.cloud, 0, 1))); post.set_shader_parameter("ca", 0.0003 * Cfg.d.lens); post.set_shader_parameter("drops", wetlens); post.set_shader_parameter("vig", 0.26 * Cfg.d.lens)
 	if blur:

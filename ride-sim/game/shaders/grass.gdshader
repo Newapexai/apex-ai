@@ -39,6 +39,6 @@ void vertex() {
 }
 void fragment() {
 	if (keep < 0.999 && hash12(floor(FRAGCOORD.xy) + 0.5) > keep) discard;
-	vec4 a = texture(leaf_albedo, UV); float dist = length(VERTEX); ALPHA = a.a * (1.0 + smoothstep(5.0, 40.0, dist) * 1.3); ALPHA_SCISSOR_THRESHOLD = 0.38;
+	vec4 a = texture(leaf_albedo, UV); float dist = length(VERTEX); ALPHA = a.a * (1.0 + smoothstep(8.0, 40.0, dist) * 0.45); ALPHA_SCISSOR_THRESHOLD = 0.38;
 	a.rgb = mix(vec3(dot(a.rgb, vec3(0.3, 0.6, 0.1))), a.rgb, 0.80); ALBEDO = a.rgb * tint * mix(1.0, 0.75, wetness); NORMAL = normalize(FRONT_FACING ? NORMAL : -NORMAL); ROUGHNESS = mix(0.6, 0.32, wetness); SPECULAR = 0.25; AO = sh; AO_LIGHT_AFFECT = 0.6; BACKLIGHT = a.rgb * tint * vec3(0.7, 0.85, 0.30) * 0.55 * sh;
 }

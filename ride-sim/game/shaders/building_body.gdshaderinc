@@ -3,8 +3,8 @@ uniform sampler2DArray albedo_arr : source_color, filter_linear_mipmap_anisotrop
 uniform sampler2DArray normal_arr : filter_linear_mipmap_anisotropic, repeat_enable;
 varying flat int layer; varying vec4 tint; varying vec3 wpos; varying vec3 wn; varying flat vec3 sz;
 // metres covered by one repeat of each layer (x, y)
-const vec2 SC[29] = { vec2(2.4), vec2(2.2), vec2(3.0), vec2(1.9,1.9), vec2(1.55), vec2(1.55), vec2(1.0), vec2(2.4), vec2(1.12,1.6), vec2(1.1,1.4), vec2(1.0,2.0), vec2(1.5), vec2(3.0),
- vec2(1.4), vec2(1.4), vec2(1.6), vec2(1.6), vec2(2.0,1.9), vec2(1.8), vec2(1.6), vec2(1.0,0.5), vec2(1.6), vec2(1.0), vec2(1.0), vec2(1.0), vec2(1.0), vec2(1.2,1.15), vec2(0.8), vec2(1.2,1.2) };
+const vec2 SC[29] = { vec2(2.0), vec2(2.0), vec2(3.0), vec2(1.9,1.9), vec2(1.4), vec2(1.55), vec2(1.0), vec2(2.16), vec2(1.8), vec2(1.1,1.4), vec2(1.0,2.0), vec2(2.6), vec2(3.0), vec2(2.0),
+ vec2(1.5), vec2(1.6), vec2(1.6), vec2(2.0,1.9), vec2(2.0), vec2(1.6), vec2(1.0,0.5), vec2(1.6), vec2(1.0), vec2(1.0), vec2(1.0), vec2(1.0), vec2(1.2,1.15), vec2(0.8), vec2(1.2,1.2) };
 void vertex() {
 	layer = int(CUSTOM1.r * 255.0 + 0.5); tint = CUSTOM0; wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); sz = CUSTOM1.gba;
 }

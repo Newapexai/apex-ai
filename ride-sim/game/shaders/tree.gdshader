@@ -13,8 +13,8 @@ void fragment() {
 	if (keep < 0.999 && dn > keep) discard;
 	vec3 tintv = 0.86 + 0.30 * vec3(inst.y, inst.y * 0.75 + 0.12, inst.z * 0.6);
 	if (leaf > 0.5) {
-		vec4 a = texture(leaf_albedo, UV), n = texture(leaf_normal, UV); float dist = length(VERTEX);
-		ALPHA = a.a * (1.0 + smoothstep(8.0, 60.0, dist) * 0.9); ALPHA_SCISSOR_THRESHOLD = 0.42;
+		vec4 a = texture(leaf_albedo, UV), n = texture(leaf_normal, UV);
+		ALPHA = a.a; ALPHA_SCISSOR_THRESHOLD = 0.42;
 		vec3 N = normalize(FRONT_FACING ? NORMAL : -NORMAL); vec2 t = (n.rg * 2.0 - 1.0); N = normalize(N + vec3(t.x, -t.y, 0.0) * 1.15);
 		ALBEDO = a.rgb * tintv * 1.12; NORMAL = N; ROUGHNESS = mix(0.58, 0.30, wetness); SPECULAR = 0.22 * ao; AO = ao; AO_LIGHT_AFFECT = 0.55; BACKLIGHT = a.rgb * vec3(0.95, 1.05, 0.40) * 0.62 * n.b * ao;
 	} else {

@@ -6,6 +6,9 @@
 - One real place: 4.1 × 4.1 km of Durlești and western Chișinău, built from open map data.
 - Three machines: Sur-Ron Light Bee X, KuKirin G2 Master, KuKirin G4, with their own physics, sounds and displays.
 - Action-camera view with four mounts, day and night, seven kinds of weather, five quality levels and a built-in benchmark.
+- Photoscanned surfaces and leaves (Poly Haven, CC0) for asphalt, earth, gravel, paving, walls, roofs, bark, branches and grass.
+- Motion blur follows the distance of every point. Before, it smeared the whole picture, even the sky, as soon as the machine moved.
+- The handlebar camera sits in front of the display, and the camera opens up under a grey sky.
 - Tests for the riding physics and for every menu, machine, place and camera.
 - Not measured: the frame rate on a real graphics card.
 

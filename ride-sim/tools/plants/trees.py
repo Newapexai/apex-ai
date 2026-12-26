@@ -55,7 +55,8 @@ def tree(sp,seed):
     for _ in range(nc):
         i=r.choice(len(tips),p=w); L=tips[i][0]; v=r.uniform(.25 if tips[i][1]==1 else .15,1.0)**.8; o=pt(L,min(v,.999)); d=norm(L[-1]-L[max(0,len(L)-3)]); q=norm(d*.8+r.normal(0,.62,3)+np.array([0,.12-dro*1.4,0]))
         if sp=='spruce': q=norm(d+r.normal(0,.28,3)+np.array([0,-.12,0]))
-        up=norm(np.array([0,1,0])+r.normal(0,.45,3)); cards.append((o-q*cl*.10,q,up,cl*r.uniform(.72,1.18),r.random()))
+        up=norm(np.array([0,1,0])+r.normal(0,.40,3)) if sp=='spruce' else norm(np.array([0,.45,0])+r.normal(0,.75,3));   # broadleaf twigs are turned every way, only spruce sprays lie flat
+        cards.append((o-q*cl*.10,q,up,cl*r.uniform(.72,1.18),r.random()))
     Lods=[]
     for lod,(sd,frac,sc,lv) in enumerate(((9,1.,1.,2),(5,.34,1.62,1),(4,.115,2.7,0))):
         m=M(); 

@@ -70,7 +70,7 @@ func show_menu(p: String, push := true) -> void:
 		"riding": title("Riding"); toggle("Skilled rider help", "rider_assist"); text("Keeps braking, throttle and lean just inside the grip. Off means you can lock a wheel, slide out and loop.", 18); toggle("Battery runs down", "battery_drain"); slider("Steering", "steer_sens", 0.4, 1.6, 0.05, pct); _back()
 		"hudset": title("Display while riding"); toggle("Show display", "hud"); toggle("Speed", "hud_speed"); toggle("Battery and mode", "hud_battery"); toggle("Street names", "hud_street"); toggle("Map", "hud_map"); toggle("Frame rate", "hud_fps"); toggle("Miles per hour", "mph"); slider("Size", "hud_scale", 0.7, 1.5, 0.05, pct); _back()
 		"audio": title("Sound"); slider("Everything", "vol", 0, 1, 0.05, pct); slider("Motor", "vol_motor", 0, 1.5, 0.05, pct); slider("Tyres and suspension", "vol_tyres", 0, 1.5, 0.05, pct); slider("Wind", "vol_wind", 0, 1.5, 0.05, pct); slider("Surroundings", "vol_world", 0, 1.5, 0.05, pct); _back()
-		"keys": title("Controls"); text(KEYS, 20, INK); _back()
+		"keys": title("Controls"); _keys(); _back()
 		"credits": title("About the place"); text(ABOUT % Ground.meta.credits, 19, INK); _back()
 		"bench": _bench()
 	_focus()
@@ -102,8 +102,15 @@ func tick(dt: float) -> void:
 	toast_t -= dt; toast_l.modulate.a = clampf(toast_t * 3.0, 0, 1); var on: bool = Cfg.d.hud and not panel.visible; hud.visible = on; if on: hud.step(dt)
 	if page == "main" and main.state == "menu": pass
 
-const KEYS := "W / Up\t\tgas\nS / Down\t\tboth brakes, hold to push back\nA D / Left Right\tsteer\nSpace\t\trear brake\nShift / Ctrl\tweight back / forward\nMouse\t\tlook around\nC\t\tcamera mount\nM\t\tpower mode\nL\t\tlights\nR\t\tback to the road\nH, Tab\t\tdisplay, map\nF12\t\tpicture\nEsc\t\tmenu\n\nGamepad: right trigger gas, left trigger brakes, left stick steers and shifts weight, right stick looks, A rear brake, B back, Y camera, X lights, RB mode."
-const ABOUT := "The map is a real square of 4.1 km: Durlești, the western edge of Chișinău and the forest between them. Streets, buildings, heights, tree cover and street names come from open data. House fronts, yards and small things are filled in.\n\n%s\n\nMade with Godot Engine. Barlow typeface, SIL Open Font License.\n\nSur-Ron and KuKirin are trademarks of their owners. This game is not connected with them."
+const KEYS := [["W  or  Up", "gas"], ["S  or  Down", "both brakes, hold to push back"], ["A D  or  Left Right", "steer"], ["Space", "rear brake"], ["Shift, Ctrl", "weight back, forward"], ["Mouse", "look around"], ["C", "camera mount"], ["M", "power mode"], ["L", "lights"], ["R", "back to the road"], ["H, Tab", "display, map"], ["F12", "picture"], ["Esc", "menu"]]
+const PAD := "Gamepad: right trigger gas, left trigger brakes, left stick steers and shifts weight, right stick looks, A rear brake, B back, Y camera, X lights, RB mode."
+func _keys() -> void:
+	var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 26); g.add_theme_constant_override("v_separation", 5); box.add_child(g)
+	for k in KEYS:
+		for n in 2:
+			var l := Label.new(); l.text = k[n]; l.add_theme_font_size_override("font_size", 20); l.add_theme_color_override("font_color", INK if n == 0 else DIM); g.add_child(l)
+	space(10); text(PAD, 18)
+const ABOUT := "The map is a real square of 4.1 km: Durlești, the western edge of Chișinău and the forest between them. Streets, buildings, heights, tree cover and street names come from open data. House fronts, yards and small things are filled in.\n\n%s\n\nSurfaces and leaves from photoscans by Poly Haven, CC0. Made with Godot Engine. Barlow typeface, SIL Open Font License.\n\nSur-Ron and KuKirin are trademarks of their owners. This game is not connected with them."
 
 class Hud extends Control:
 	var ui: Node; var kmh := 0.0; var street := ""; var st_a := 0.0; var st_t := 0.0; var chk := 0.0; var fps := 60.0

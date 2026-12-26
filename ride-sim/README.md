@@ -42,10 +42,17 @@ the graphics card time and the resolution it used.
 | `tools/models` | Builds the machines and the rider |
 | `tools/textures`, `tools/plants`, `tools/props`, `tools/audio` | Build surfaces, trees, street furniture and all sounds |
 
-Everything under "Generated files" can be built again with these tools, and nothing in it is copied from another game or asset shop.
-The raw map data is not in the repository; `tools/world/download` fetches it.
+Everything under "Generated files" can be built again with these tools. The raw data is not in the repository: `tools/world/download` fetches the
+map data, `tools/textures/fetch_scans.py` and `tools/plants/fetch_leaves.py` fetch the photoscans. Machines, rider, buildings, trees and sounds are
+made by the tools; the surfaces of ground, walls, roofs and bark and the single leaves come from photoscans in the public domain (CC0).
 
 ```bash
+# surfaces, leaves and the pictures of distant trees (needs Python with numpy, scipy, opencv-python and pillow)
+python tools/textures/fetch_scans.py /tmp/scans && python tools/plants/fetch_leaves.py /tmp/leaves
+SCANS=/tmp/scans python tools/textures/build.py
+SCANS=/tmp/scans LEAVES=/tmp/leaves python tools/plants/leaves.py && python tools/plants/trees.py
+godot --headless --path game --import && godot --path game res://src/dev_impostor.tscn && python tools/plants/impostors.py
+
 godot --path game                                             # play from source (import first: godot --headless --path game --import)
 godot --path game --headless res://tests/ride_test.tscn       # physics tests
 godot --path game --headless --fixed-fps 60 res://tests/smoke_test.tscn   # every menu, machine, place, camera and weather
@@ -66,4 +73,6 @@ Sur-Ron and KuKirin are trademarks of their owners.
 Map data © OpenStreetMap contributors and Overture Maps Foundation, ODbL · Copernicus DEM GLO-30 © DLR e.V. 2010–2014 and © Airbus Defence and
 Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA · canopy height by Meta and World Resources Institute, CC BY 4.0 ·
 ESA WorldCover 2021, CC BY 4.0 · contains modified Copernicus Sentinel data 2025 · Barlow typeface, SIL Open Font License · Godot Engine, MIT.
+Photoscans from Poly Haven (polyhaven.com), CC0, by Amal Kumar, Charlotte Baglioni, Dario Barresi, Dimitrios Savva, eye-candy.xyz, James Ray Cock,
+Jenelle van Heerden, Matterfield, Rico Cilliers and Rob Tuytel.
 The generated map files in `game/world` are a derived database under the ODbL.

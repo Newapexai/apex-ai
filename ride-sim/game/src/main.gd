@@ -217,7 +217,7 @@ func _dev(all: String) -> void:
 		while world.busy(): world.update(ride.pos, 0.0); await get_tree().process_frame
 		RenderingServer.render_loop_enabled = true; var t0 := Time.get_ticks_msec()
 		for i in 14: prev = _snap(); acc = 0.0; ride.tick(STEP, inp); prev = _snap(); ride.tick(STEP, inp)
-		for i in int(p[7]) if p.size() > 7 else 5: _autopilot(1.0 / 60); prev = _snap(); ride.tick(STEP, inp); ride.tick(STEP, inp); _draw(1.0 / 60, 1.0 / 60); ui.tick(1.0 / 60); await get_tree().process_frame
+		for i in int(p[7]) if p.size() > 7 else 5: _autopilot(1.0 / 60); prev = _snap(); ride.tick(STEP, inp); ride.tick(STEP, inp); _draw(1.0 / 60, 1.0 / 60); ui.tick(1.0 / 60); if i < int(p[7]) - 1: await get_tree().process_frame
 		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(p[6]); print("SHOT %s v %.1f km/h at %.0f,%.0f lean %.2f draws %d prims %d vram %d MB in %d ms, shutter %.2f" % [p[6].get_file(), ride.v * 3.6, ride.pos.x, ride.pos.z, ride.lean, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576, Time.get_ticks_msec() - t0, cam.blur.shutter if cam.blur else 0.0])
 		if "count" in OS.get_cmdline_user_args(): await _count()
 	get_tree().quit()

@@ -15,7 +15,7 @@ void vertex() {
 }
 void fragment() {
 	if (keep < 0.999 && hash12(floor(FRAGCOORD.xy) + 0.5) > keep) discard;
-	vec4 a = texture(atlas_albedo, UV), n = texture(atlas_normal, UV); float dist = length(VERTEX); ALPHA = a.a * (1.0 + smoothstep(150.0, 700.0, dist)); ALPHA_SCISSOR_THRESHOLD = 0.45;
+	vec4 a = texture(atlas_albedo, UV), n = texture(atlas_normal, UV); float dist = length(VERTEX); ALPHA = a.a * (1.0 + 0.5 * smoothstep(150.0, 700.0, dist)); ALPHA_SCISSOR_THRESHOLD = 0.45;
 	vec3 t = n.rgb * 2.0 - 1.0; vec3 w = normalize(vec3(ax.x, 0, ax.y) * t.x + vec3(0, 1, 0) * t.y + vec3(dirc.x, 0, dirc.y) * max(t.z, 0.05)); NORMAL = normalize((VIEW_MATRIX * vec4(w, 0.0)).xyz);
 	ALBEDO = a.rgb * (0.86 + 0.30 * vec3(inst.y, inst.y * 0.75 + 0.12, 0.3)); ROUGHNESS = 0.7; SPECULAR = 0.2; AO = n.a; AO_LIGHT_AFFECT = 0.55; BACKLIGHT = a.rgb * vec3(0.9, 1.0, 0.4) * 0.35;
 }

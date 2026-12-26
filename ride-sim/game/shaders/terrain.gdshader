@@ -92,19 +92,19 @@ void fragment() {
 	float dry = clamp(0.98 - cov.a * 1.1 + (big - 0.5) * 0.7 + (mid - 0.5) * 0.25, 0.0, 1.0);
 	float wf = cov.r, ws = cov.g, wy = cov.b;
 	{
-		vec2 uv = p / 1.9;
+		vec2 uv = p / 2.0;
 		m = untiled(uv, GRASS, big);
-		if (dry > 0.05) m = blend(m, untiled(p / 2.3, MEADOW, big), dry);
-		if (ws > 0.05) m = blend(m, untiled(p / 2.6, SOIL, big), smoothstep(0.25, 0.75, ws + (mid - 0.5) * 0.4));
-		if (wf > 0.05) m = blend(m, untiled(p / 2.2, FOREST, big), smoothstep(0.3, 0.7, wf + (mid - 0.5) * 0.3));
+		if (dry > 0.05) m = blend(m, untiled(p / 2.0, MEADOW, big), dry);
+		if (ws > 0.05) m = blend(m, untiled(p / 2.2, SOIL, big), smoothstep(0.25, 0.75, ws + (mid - 0.5) * 0.4));
+		if (wf > 0.05) m = blend(m, untiled(p / 2.3, FOREST, big), smoothstep(0.3, 0.7, wf + (mid - 0.5) * 0.3));
 		// the colour of the aerial picture belongs to the plants, not to bare soil
 		vec3 lum = vec3(dot(m.alb, vec3(0.3, 0.6, 0.1)));
 		vec3 st = sat / max(dot(sat, vec3(0.3, 0.6, 0.1)), 0.02);
 		m.alb *= mix(vec3(1.0), mix(vec3(1.0), st, 0.55), 1.0 - wf * 0.7) * (0.82 + 0.36 * big);
 		float worn = max(wy * 0.75, (1.0 - smoothstep(0.1, 1.3, -max(dp, du) + (mid - 0.5) * 1.1)) * near * (1.0 - kerbed)) + (mid - 0.5) * 0.45;
 		if (worn > 0.3) {
-			Mat d = untiled(p / 2.1, DIRT, mid); d.alb *= (0.82 + 0.36 * big) * (1.0 - 0.24 * wf);
-			if (wf > 0.05) d = blend(d, untiled(p / 2.2, FOREST, big), smoothstep(0.35, 0.70, fine * 0.55 + mid * 0.45) * 0.80 * wf);
+			Mat d = untiled(p / 3.0, DIRT, mid); d.alb *= (0.82 + 0.36 * big) * (1.0 - 0.24 * wf);
+			if (wf > 0.05) d = blend(d, untiled(p / 2.3, FOREST, big), smoothstep(0.35, 0.70, fine * 0.55 + mid * 0.45) * 0.80 * wf);
 			m = blend(m, d, smoothstep(0.3, 0.95, worn) * 0.95);
 		}
 	}
@@ -113,11 +113,11 @@ void fragment() {
 	if (wu > 0.01) {
 		float pv = smoothstep(0.35, 0.65, inf.b), gr = smoothstep(0.35, 0.65, inf.g + (mid - 0.5) * 0.4); Mat u;
 		float rut = exp(-pow((cen - 0.78) / 0.26, 2.0)) * near;
-		if (pv > 0.5) { u = untiled(p / 1.6, PAVING, big * 0.5); u.alb *= 0.9 + 0.2 * mid; }
+		if (pv > 0.5) { u = untiled(p / 1.81, PAVING, big * 0.5); u.alb *= 0.9 + 0.2 * mid; }
 		else {
-			u = untiled(p / 2.1, DIRT, big);
-			if (gr > 0.02) { Mat g2 = untiled(p / 1.5, GRAVEL, big); u = blend(u, g2, gr * (1.0 - 0.55 * rut)); }
-			if (wf > 0.05) { u.alb *= 1.0 - 0.24 * wf; u = blend(u, untiled(p / 2.2, FOREST, big), smoothstep(0.45, 0.80, fine * 0.55 + mid * 0.45) * 0.62 * wf * (1.0 - 0.8 * rut)); }       // leaves blown onto the track
+			u = untiled(p / 3.0, DIRT, big);
+			if (gr > 0.02) { Mat g2 = untiled(p / 2.0, GRAVEL, big); u = blend(u, g2, gr * (1.0 - 0.55 * rut)); }
+			if (wf > 0.05) { u.alb *= 1.0 - 0.24 * wf; u = blend(u, untiled(p / 2.3, FOREST, big), smoothstep(0.45, 0.80, fine * 0.55 + mid * 0.45) * 0.62 * wf * (1.0 - 0.8 * rut)); }       // leaves blown onto the track
 			u.alb *= 1.0 - 0.18 * rut; u.r = mix(u.r, u.r * 0.9, rut);
 			float hump = (1.0 - smoothstep(0.15, 0.55, cen)) * smoothstep(1.0, 1.2, du + cen) * (1.0 - gr * 0.7) * smoothstep(0.35, 0.6, mid) * near;
 			wu *= 1.0 - 0.85 * hump;
@@ -127,8 +127,8 @@ void fragment() {
 	// ---- asphalt
 	if (wp_ > 0.005) {
 		float q = inf.r, age = clamp(1.0 - q + (big - 0.5) * 0.5, 0.0, 1.0);
-		Mat a = untiled(p / 1.7, A_NEW, big);
-		if (age > 0.12) a = blend(a, untiled(p / 2.2, A_OLD, big), smoothstep(0.25, 0.75, age));
+		Mat a = untiled(p / 2.0, A_NEW, big);
+		if (age > 0.12) a = blend(a, untiled(p / 2.35, A_OLD, big), smoothstep(0.25, 0.75, age));
 		float lum = dot(a.alb, vec3(0.333));
 		a.alb = mix(vec3(lum), a.alb, 0.75) * mix(vec3(0.80), vec3(1.18, 1.16, 1.11), age);
 		// polished wheel paths, dark centre strip, dust at the edges
