@@ -1,0 +1,10 @@
+groups:
+  - name: reportintel
+    rules:
+      - { alert: ApiDown, expr: up == 0, for: 2m, annotations: { summary: "The API does not answer" } }
+      - { alert: WorkerDown, expr: ri_worker_up == 0, for: 2m, annotations: { summary: "No worker: positions are not watched and no stop-loss is carried out" } }
+      - { alert: SignerDown, expr: ri_signer_up == 0, for: 2m, annotations: { summary: "The signer does not answer: nothing can be sold or withdrawn" } }
+      - { alert: BotDown, expr: ri_bot_up == 0, for: 5m, annotations: { summary: "The Telegram bot does not answer" } }
+      - { alert: ScanOld, expr: ri_scan_age_seconds > 600, for: 5m, annotations: { summary: "The last market scan is older than ten minutes" } }
+      - { alert: OrdersStuck, expr: ri_open_orders > 0, for: 10m, annotations: { summary: "Orders have been in progress for ten minutes" } }
+      - { alert: ServerErrors, expr: 'increase(ri_requests_total{status=~"5.."}[10m]) > 5', annotations: { summary: "The API returns errors" } }

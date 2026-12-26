@@ -20,6 +20,7 @@ from .licensing import service as licensing
 from .licensing.plans import ensure_plans
 from .market import service as market
 from .models import AlertRule, Customer, Subscription, Token, TradingProfile
+from .providers.http import BACKGROUND, lane
 from .telegram.api import Telegram, TelegramError
 from .telegram.bot import opportunity
 from .telegram.screens import usd
@@ -187,9 +188,14 @@ async def main() -> None:
         await ensure_plans(s)
 
     async def scan() -> None:
-        await market.scan(core.hub)
+        with lane(BACKGROUND):
+            await market.scan(core.hub)
         await alert_rules()
         await opportunities()
+
+    async def resolve() -> None:
+        with lane(BACKGROUND):
+            await market.resolve_predictions(core.hub)
 
     await core.engine.recover()
     await asyncio.gather(
@@ -197,7 +203,7 @@ async def main() -> None:
         every("trade", 10, lambda: positions.auto_trade(core.engine)),
         every("positions", settings().position_interval_s, lambda: positions.monitor(core.engine)),
         every("recover", 30, core.engine.recover),
-        every("predictions", 60, lambda: market.resolve_predictions(core.hub)),
+        every("predictions", 60, resolve),
         every("messages", 1, lambda: deliver(tg)),
         every("subscriptions", 60, subscriptions),
         every("training", 6 * 3600, train),

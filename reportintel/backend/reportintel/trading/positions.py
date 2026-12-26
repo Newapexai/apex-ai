@@ -14,6 +14,7 @@ from ..errors import AppError
 from ..licensing import service as licensing
 from ..market.service import SECURITY_FRESH, fresh_security
 from ..models import Customer, Position, Token, TradingProfile, Wallet
+from ..providers.http import TRADE, lane
 from ..providers.models import TokenMarket
 from ..providers.rpc import WSOL
 from .engine import Engine, esc, halted
@@ -49,7 +50,8 @@ async def monitor(engine: Engine) -> int:
         stopped = await halted(s)
     if not rows:
         return 0
-    prices = await engine.hub.jupiter.prices(list({WSOL, *(p.mint for p, *_ in rows)}))
+    with lane(TRADE):
+        prices = await engine.hub.jupiter.prices(list({WSOL, *(p.mint for p, *_ in rows)}))
     sol = prices.get(WSOL)
     if not sol:
         return 0

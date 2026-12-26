@@ -1,3 +1,5 @@
+import asyncio
+
 import httpx
 import pytest
 from solders.keypair import Keypair
@@ -9,7 +11,7 @@ from reportintel.errors import AppError, NotFound, Unavailable
 from reportintel.market import safety, service
 from reportintel.models import Snapshot, Token
 from reportintel.providers.dex import GeckoTerminal
-from reportintel.providers.http import ProviderClient, health
+from reportintel.providers.http import BACKGROUND, CUSTOMER, TRADE, ProviderClient, health, lane
 from reportintel.providers.jupiter import Jupiter
 from reportintel.providers.rpc import RpcError, SolanaRpc
 from reportintel.signer.inspect import Refused, check_jupiter_args
@@ -52,11 +54,31 @@ async def test_rpc_falls_back_to_the_next_node():
 
 
 async def test_the_rate_limit_is_shared():
-    c = client(lambda r: httpx.Response(200, json={}), "shared")
-    c.interval_ms = 20_000
-    await c.get("/")
-    with pytest.raises(Unavailable, match="busy"):
-        await c.get("/")
+    a, b = client(lambda r: httpx.Response(200, json={}), "shared"), client(lambda r: httpx.Response(200, json={}), "shared")
+    a.interval_ms = b.interval_ms = 20_000
+    await a.get("/")
+    for which in (TRADE, CUSTOMER):
+        with lane(which), pytest.raises(Unavailable, match="busy"):
+            await b.get("/")
+
+
+async def test_trades_go_first_and_the_scanner_last():
+    order = []
+    c = client(lambda r: order.append(r.url.path[1:2]) or httpx.Response(200, json={}), "lanes")
+    c.interval_ms = 40
+
+    async def ask(which, name):
+        with lane(which):
+            await c.get(f"/{name}")
+    await c.get("/first")
+    jobs = [asyncio.create_task(ask(BACKGROUND, "b")) for _ in range(6)]
+    await asyncio.sleep(0.05)
+    jobs += [asyncio.create_task(ask(CUSTOMER, "c")) for _ in range(3)]
+    await asyncio.sleep(0.02)
+    jobs += [asyncio.create_task(ask(TRADE, "t")) for _ in range(2)]
+    await asyncio.gather(*jobs)
+    text = "".join(order)
+    assert text.rindex("t") < text.rindex("c") < text.rindex("b") and text.rindex("t") - text.index("t") == 1 and text.rindex("c") <= 9, text
 
 
 def test_parsers_keep_gaps():
@@ -98,10 +120,10 @@ async def test_security_report_reads_the_blockchain(world, engine):
     from reportintel.trading.chain import ata
     risky = world.token()
     for w in whales:
-        chain.give(w, risky, 10**14)
+        chain.give(w, risky, 18 * 10**13)
     chain.extra = {risky: [ata(w, risky) for w in whales]}
     r, c = await report(risky, {whales[0]})
-    assert r.top10_pct > 99 and c["holders"].status == "danger" and c["cluster"].status == "warn" and c["malicious"].critical and r.risk >= 85
+    assert 89 < r.top10_pct < 91 and c["holders"].status == "danger" and c["cluster"].status == "warn" and c["malicious"].critical and r.risk >= 85
 
 
 async def test_no_answer_is_unknown_not_ok(world, engine):
@@ -118,6 +140,16 @@ async def test_unknown_and_invalid_addresses(world, engine):
         await service.analyse_now(engine.hub, "hello")
     with pytest.raises(NotFound):
         await service.analyse_now(engine.hub, str(Keypair().pubkey()))
+
+
+def test_one_serious_finding_outweighs_all_passed_checks():
+    def check(id, status, critical=False):
+        return safety.Check(id=id, label=id, status=status, detail=id, critical=critical)
+    fine = [check(i, "ok") for i in (*safety.ESSENTIAL, "liquidity", "developer")]
+    assert safety.summarise(fine).level == "lower"
+    assert safety.summarise([*fine, check("holders", "danger")]).risk >= 50
+    assert safety.summarise([*fine, check("holders", "danger", True)]).blockers == ["holders"]
+    assert safety.summarise([c for c in fine if c.id != "sell"]).risk >= 60                  # a missing essential check counts as unknown
 
 
 def test_jupiter_arguments():

@@ -1,7 +1,9 @@
 """HTTP front of the signer. Only the internal network may reach it, and every request is signed with a shared secret."""
 
+import asyncio
 import hashlib
 import hmac
+import logging
 import time
 from contextlib import asynccontextmanager
 from typing import Any
@@ -24,6 +26,7 @@ class SignerSettings(BaseSettings):
     master_key: str = DEV_SECRET  # encrypts the private keys; exists only in this process
     secret: str = DEV_SECRET  # shared with API and worker
     db: str = "data/signer.db"
+    backup_dir: str = ""  # on another disk, or copied away from there
     rpc_urls: str = "https://api.mainnet-beta.solana.com"
 
     @model_validator(mode="after")
@@ -81,8 +84,21 @@ def create_app(signer: Signer | None = None, secret: str | None = None) -> FastA
     @asynccontextmanager
     async def life(_: FastAPI):
         if state["signer"] is None:
-            state["signer"] = Signer(cfg.master_key, cfg.db, OwnRpc([u.strip() for u in cfg.rpc_urls.split(",") if u.strip()]))
+            state["signer"] = Signer(
+                cfg.master_key, cfg.db, OwnRpc([u.strip() for u in cfg.rpc_urls.split(",") if u.strip()]), backup_dir=cfg.backup_dir
+            )
+
+        async def hourly() -> None:
+            while True:
+                await asyncio.sleep(3600)
+                try:
+                    state["signer"].backup()
+                except Exception:
+                    logging.getLogger("reportintel.signer").exception("the backup of the signer failed")
+
+        task = asyncio.create_task(hourly())
         yield
+        task.cancel()
 
     app = FastAPI(lifespan=life, docs_url=None, redoc_url=None, openapi_url=None)
 

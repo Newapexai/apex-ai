@@ -4,6 +4,9 @@ failures, and health figures for the admin dashboard."""
 import asyncio
 import random
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Any
 
 import httpx
@@ -11,13 +14,35 @@ import httpx
 from ..cache import redis
 from ..errors import Unavailable
 
-# Reserves the next free slot for a provider and returns how many milliseconds to wait for it.
+# Who goes first when a provider allows only a few requests. A purchase or a stop-loss never waits behind the scanner.
+TRADE, CUSTOMER, BACKGROUND = 0, 1, 2
+_lane: ContextVar[int] = ContextVar("lane", default=CUSTOMER)
+LONGEST_WAIT_S = {TRADE: 15, CUSTOMER: 15, BACKGROUND: 90}
+
+# A trade reserves the next free slot and gets its waiting time. The others take a slot only when one is free at this moment;
+# otherwise they get a negative number, the milliseconds until they should ask again. A waiting customer leaves a mark that holds the scanner back.
 _SLOT = """local t=redis.call('time'); local now=t[1]*1000+math.floor(t[2]/1000)
-local next=tonumber(redis.call('get',KEYS[1]) or '0'); if next<now then next=now end
-if next-now>tonumber(ARGV[2]) then return -1 end
-redis.call('set',KEYS[1],next+tonumber(ARGV[1]),'PX',60000); return next-now"""
-MAX_QUEUE_MS = 15_000
+local next=math.max(tonumber(redis.call('get',KEYS[1]) or '0'),now); local wait=next-now
+local free=wait==0
+if ARGV[2]=='2' and redis.call('exists',KEYS[2])==1 then free=false end
+if ARGV[2]=='0' or free then redis.call('set',KEYS[1],next+tonumber(ARGV[1]),'PX',60000); return wait end
+if ARGV[2]=='1' then redis.call('set',KEYS[2],1,'PX',wait+400) end
+return -math.max(wait,20)"""
 OPEN_AFTER, OPEN_FOR_S = 6, 60
+
+
+@contextmanager
+def lane(which: int) -> Iterator[None]:
+    """Everything that is requested inside, also by tasks started there, goes in this lane."""
+    token = _lane.set(which)
+    try:
+        yield
+    finally:
+        _lane.reset(token)
+
+
+def in_trade() -> bool:
+    return _lane.get() == TRADE
 
 
 class ProviderClient:
@@ -41,11 +66,15 @@ class ProviderClient:
     async def _slot(self) -> None:
         if await redis().exists(f"p:{self.name}:open"):
             raise Unavailable(f"{self.name} is paused after repeated failures.")
-        wait = await redis().eval(_SLOT, 1, f"p:{self.name}:slot", self.interval_ms, MAX_QUEUE_MS)
-        if wait < 0:
-            raise Unavailable(f"{self.name} is busy.")
-        if wait:
-            await asyncio.sleep(wait / 1000)
+        lane = _lane.get()
+        end = time.monotonic() + LONGEST_WAIT_S[lane]
+        while True:
+            wait = await redis().eval(_SLOT, 2, f"p:{self.name}:slot", f"p:{self.name}:want", self.interval_ms, lane)
+            if time.monotonic() + abs(wait) / 1000 > end:
+                raise Unavailable(f"{self.name} is busy.")
+            await asyncio.sleep((wait if wait >= 0 else -wait + random.random() * 30) / 1000)
+            if wait >= 0:
+                return
 
     async def _note(self, ok: bool, ms: float, error: str = "") -> None:
         k = f"p:{self.name}:stats"

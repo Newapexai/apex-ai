@@ -16,7 +16,8 @@ async def send_and_confirm(hub: Hub, tx: str, signature: str, last_valid_height:
                 if status.get("confirmationStatus") in ("confirmed", "finalized"):
                     return True
             elif await hub.rpc.block_height() > last_valid_height + 5:
-                return await hub.rpc.status(signature) is not None
+                last = await hub.rpc.status(signature)  # it may have landed between the two questions
+                return last is not None and not last.get("err")
             else:
                 await hub.rpc.send(tx)
             errors = 0

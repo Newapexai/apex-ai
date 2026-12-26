@@ -1,0 +1,19 @@
+{$RI_DOMAIN} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	header -Server
+
+	handle /api/* {
+		reverse_proxy api:8800 {
+			# The visitor's address as seen here. Whatever the visitor claims about it is dropped.
+			header_up X-Forwarded-For {remote_host}
+		}
+	}
+	# Only for Prometheus inside the network.
+	handle /metrics* {
+		respond 404
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}

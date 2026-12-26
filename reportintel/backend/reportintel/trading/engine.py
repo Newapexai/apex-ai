@@ -4,6 +4,7 @@ Two rules make it safe to crash at any moment. The signed transaction is stored 
 what may be on its way. And an order counts as done only when the blockchain says so; amounts come from the confirmed transaction."""
 
 import asyncio
+import functools
 import logging
 import uuid
 from collections.abc import Awaitable, Callable, Coroutine
@@ -23,6 +24,7 @@ from ..db import session
 from ..errors import AppError, NotAllowed, Unavailable
 from ..licensing import service as licensing
 from ..models import Flag, Order, Position, Token, TradingProfile, Wallet
+from ..providers.http import TRADE, lane
 from ..providers.hub import Hub
 from ..providers.jupiter import SwapPlan
 from ..providers.models import TokenMarket
@@ -90,6 +92,17 @@ async def budget(s: AsyncSession, customer_id: uuid.UUID, balance: int) -> Budge
     )
 
 
+def first[**P, R](f: Callable[P, Awaitable[R]]) -> Callable[P, Awaitable[R]]:
+    """Requests of this method go before those of customers who look around and of the scanner."""
+
+    @functools.wraps(f)
+    async def run(*a: P.args, **k: P.kwargs) -> R:
+        with lane(TRADE):
+            return await f(*a, **k)
+
+    return run
+
+
 class Engine:
     def __init__(self, hub: Hub, signer: SignerClient, notify: Notify):
         self.hub, self.signer, self.notify = hub, signer, notify
@@ -122,6 +135,7 @@ class Engine:
 
     # Opening orders
 
+    @first
     async def buy(self, customer_id: uuid.UUID, mint: str, reason: str, origin: str, key: str, lamports: int | None = None) -> Order | None:
         """Creates and carries out a purchase from the trading wallet. Returns None when this key was already used."""
         async with session() as s:
@@ -163,6 +177,7 @@ class Engine:
             audit.record(s, origin, "order.created", customer_id, order=str(order.id), side="buy", mint=mint, lamports=amount, reason=reason)
         return await self.execute(order.id, t, max_impact=t.max_price_impact_pct)
 
+    @first
     async def sell(
         self,
         position_id: uuid.UUID,
@@ -294,6 +309,7 @@ class Engine:
             o.quoted_out, o.min_out, o.price_impact_pct = Decimal(p.plan.out), Decimal(p.plan.min_out), p.plan.price_impact_pct
         return await self.settle(order_id)
 
+    @first
     async def settle(self, order_id: uuid.UUID) -> Order:
         """Sends the stored transaction until the blockchain has it or can no longer accept it. Sending the same signed transaction
         again is harmless: it can be carried out only once."""
@@ -437,6 +453,7 @@ class Engine:
         await s.flush()
         return pos
 
+    @first
     async def recover(self) -> int:
         """After a restart, and regularly: finishes what was left open."""
         async with session() as s:

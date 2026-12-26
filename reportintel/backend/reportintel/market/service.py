@@ -9,7 +9,7 @@ from datetime import timedelta
 from typing import Any
 
 from solders.pubkey import Pubkey
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -171,6 +171,9 @@ async def analyse(m: TokenMarket, report: Safety | None, breadth: float | None, 
         t = await s.get(Token, m.mint, with_for_update=True)
         if t:
             t.score, t.analysis, t.analysis_at = result.value, a, now()
+            # The recorded price gets the score that was computed from it. Backtests use both.
+            last = select(func.max(Snapshot.id)).where(Snapshot.mint == m.mint, Snapshot.ts > now() - timedelta(minutes=2)).scalar_subquery()
+            await s.execute(update(Snapshot).where(Snapshot.id == last).values(score=result.value))
             if report:
                 t.security, t.security_at = report.model_dump(mode="json"), report.checked_at
         if predict and report and m.price and t:

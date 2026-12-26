@@ -55,13 +55,41 @@ class OwnRpc(SolanaRpc):
 
 
 class Signer:
-    def __init__(self, master_key: str, db: str, rpc: SolanaRpc, swap_program: str = JUPITER):
+    def __init__(self, master_key: str, db: str, rpc: SolanaRpc, swap_program: str = JUPITER, backup_dir: str = ""):
         if db != ":memory:":
             Path(db).parent.mkdir(parents=True, exist_ok=True)
         self.master, self.rpc, self.swap_program = master_key, rpc, swap_program
         self.db = sqlite3.connect(db, isolation_level=None, check_same_thread=False)
         self.db.executescript("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;" + SCHEMA)
         self.lock = asyncio.Lock()
+        self.backup_dir = Path(backup_dir) if backup_dir else None
+        self._check_master_key()
+        self.backup()
+
+    def _check_master_key(self) -> None:
+        """A wrong master key must be noticed at the start, not when a customer wants to withdraw."""
+        row = self.db.execute("SELECT value FROM state WHERE key='key_check'").fetchone()
+        if row is None:
+            if self.db.execute("SELECT 1 FROM wallets LIMIT 1").fetchone():
+                self._wallet(self.db.execute("SELECT address FROM wallets LIMIT 1").fetchone()[0])
+            self.db.execute("INSERT INTO state VALUES('key_check',?)", (seal(self.master, b"ok", "key_check"),))
+        else:
+            unseal(self.master, row[0], "key_check")
+
+    def backup(self) -> None:
+        """Copies the database with the encrypted wallets: one file per day and the newest state. Without the master key a copy is useless,
+        and without a copy a broken disk would cost the customers their trading wallets."""
+        if self.backup_dir is None:
+            return
+        self.backup_dir.mkdir(parents=True, exist_ok=True)
+        for name in (f"signer-{time.strftime('%Y-%m-%d')}.db", "signer-latest.db"):
+            part = self.backup_dir / (name + ".part")
+            with sqlite3.connect(part) as target:
+                self.db.backup(target)
+            target.close()
+            part.replace(self.backup_dir / name)
+        for old in sorted(self.backup_dir.glob("signer-2*.db"))[:-30]:
+            old.unlink()
 
     def _log(self, address: str | None, action: str, **detail: Any) -> None:
         self.db.execute("INSERT INTO log(ts,address,action,detail) VALUES(?,?,?,?)", (int(time.time()), address, action, json.dumps(detail)))
@@ -84,6 +112,7 @@ class Signer:
             "INSERT INTO wallets VALUES(?,?,?,?)", (address, owner, seal(self.master, bytes(pair), f"{address}|{owner}"), int(time.time()))
         )
         self._log(address, "wallet.created", owner=owner)
+        self.backup()  # before anybody can send money to the new address
         return address
 
     def authorise(self, m: Mandate, signature: str) -> None:

@@ -1,0 +1,126 @@
+# docker compose up -d --build        see docs/DEPLOYMENT.md
+name: reportintel
+
+x-backend: &backend
+  build: ./backend
+  image: reportintel-backend
+  env_file: .env
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: &logging { driver: json-file, options: { max-size: 20m, max-file: "5" } }
+  depends_on: &ready
+    migrate: { condition: service_completed_successfully }
+    redis: { condition: service_healthy }
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment: { RI_DOMAIN: "${RI_DOMAIN:?set RI_DOMAIN in .env}" }
+    volumes: ["./deploy/Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data"]
+    networks: [front]
+    logging: *logging
+    depends_on: [api, web]
+
+  web:
+    build: ./web
+    image: reportintel-web
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp, /app/.next/cache]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [front]
+    logging: *logging
+
+  api:
+    <<: *backend
+    command: [api, 0.0.0.0]
+    networks: [front, data, signing, outside]
+    healthcheck: { test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8800/api/health', timeout=4)"], interval: 20s, timeout: 5s, start_period: 20s }
+
+  bot:
+    <<: *backend
+    command: [bot]
+    networks: [data, signing, outside]
+
+  worker:
+    <<: *backend
+    command: [worker]
+    networks: [data, signing, outside]
+
+  # Holds the encrypted keys of the trading wallets. It has its own secrets, its own storage and its own way to the blockchain,
+  # and no access to the database, to Redis or to the web.
+  signer:
+    build: ./backend
+    image: reportintel-backend
+    command: [signer, 0.0.0.0]
+    env_file: .env.signer
+    environment: { RI_SIGNER_DB: /data/signer.db, RI_SIGNER_BACKUP_DIR: /backups }
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes: ["signer:/data", "./backups/signer:/backups"]
+    networks: [signing, outside]
+    logging: *logging
+    healthcheck: { test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8900/health', timeout=4)"], interval: 20s, timeout: 5s, start_period: 20s }
+
+  migrate:
+    <<: *backend
+    command: [migrate]
+    restart: "no"
+    depends_on: { postgres: { condition: service_healthy } }
+    networks: [data]
+
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    shm_size: 256m
+    environment: { POSTGRES_PASSWORD: "${RI_POSTGRES_ADMIN_PASSWORD:?run scripts/setup.py first}", RI_DB_PASSWORD: "${RI_DB_PASSWORD:?run scripts/setup.py first}" }
+    volumes: ["postgres:/var/lib/postgresql/data", "./deploy/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro"]
+    networks: [data]
+    logging: *logging
+    healthcheck: { test: [CMD-SHELL, "pg_isready -U reportintel -d reportintel -h 127.0.0.1"], interval: 5s, timeout: 3s, retries: 30 }
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    command: [redis-server, --appendonly, "yes", --requirepass, "${RI_REDIS_PASSWORD:?run scripts/setup.py first}"]
+    environment: { REDISCLI_AUTH: "${RI_REDIS_PASSWORD}" }
+    volumes: ["redis:/data"]
+    networks: [data]
+    logging: *logging
+    healthcheck: { test: [CMD, redis-cli, ping], interval: 5s, timeout: 3s, retries: 20 }
+
+  backup:
+    image: postgres:17
+    restart: unless-stopped
+    entrypoint: [bash, /backup.sh]
+    environment: { PGHOST: postgres, PGUSER: reportintel, PGDATABASE: reportintel, PGPASSWORD: "${RI_DB_PASSWORD}" }
+    volumes: ["./deploy/backup.sh:/backup.sh:ro", "./backups/postgres:/backups"]
+    depends_on: { postgres: { condition: service_healthy } }
+    networks: [data]
+    logging: *logging
+
+  # docker compose --profile monitoring up -d      then http://127.0.0.1:9090 on the server
+  prometheus:
+    image: prom/prometheus:latest
+    profiles: [monitoring]
+    restart: unless-stopped
+    ports: ["127.0.0.1:9090:9090"]
+    volumes: ["./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro", "./deploy/alerts.yml:/etc/prometheus/alerts.yml:ro", "prometheus:/prometheus"]
+    networks: [front]
+
+networks:
+  front: {}
+  outside: {}
+  data: { internal: true }
+  signing: { internal: true }
+
+volumes: { postgres: {}, redis: {}, signer: {}, caddy: {}, prometheus: {} }

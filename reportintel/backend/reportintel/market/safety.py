@@ -194,6 +194,7 @@ def holder_checks(h: Holders | None, m: TokenMarket, flagged: set[str]) -> list[
             id="holders",
             label="Concentration",
             status="danger" if top > 50 else "warn" if top > 25 else "ok",
+            critical=top > 80,
             detail=f"The largest wallets hold {top:.0f}% of all tokens" + (", pools not counted." if h else " according to Jupiter."),
         )
     ]
@@ -263,6 +264,8 @@ def unproven(checks: list[Check]) -> list[str]:
 def summarise(checks: list[Check], top10: float | None = None) -> Safety:
     blockers = [c.detail for c in checks if c.critical and c.status == "danger"]
     risk = min(100, sum(_POINTS[c.status] for c in checks))
+    if any(c.status == "danger" for c in checks):
+        risk = max(risk, 50)  # one serious finding outweighs any number of passed checks
     if unproven(checks):
         risk = max(risk, 60)  # not being able to check the essentials is itself a high risk
     if blockers:

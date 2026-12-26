@@ -4,6 +4,7 @@ import json
 import secrets
 import uuid
 from datetime import UTC, datetime
+from types import SimpleNamespace
 from typing import Any
 
 from solders.pubkey import Pubkey
@@ -11,12 +12,13 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from . import audit, identity
-from .cache import redis
+from .cache import cached, redis
 from .clock import now
+from .crypt import sha256
 from .db import session
 from .errors import AppError, NotAllowed
 from .licensing import service as licensing
-from .models import Customer, Position, Wallet
+from .models import Customer, Position, Token, Wallet
 from .providers.hub import Hub
 from .providers.rpc import LAMPORTS, WSOL
 from .signer.mandate import Mandate, expiry, verify
@@ -188,6 +190,10 @@ async def withdraw(signer: SignerClient, hub: Hub, customer: Customer, asset: st
     return {k: r[k] for k in ("signature", "amount", "to")}
 
 
+async def _names(hub: Hub, mints: list[str]) -> list[list[str | None]]:
+    return [[m.mint, m.symbol, m.name, m.image] for m in await hub.jupiter.tokens(mints)]
+
+
 async def holdings(hub: Hub, address: str) -> dict[str, Any]:
     """Real balances from the blockchain with market prices. A token without a price is listed without a value."""
     sol, tokens = await hub.rpc.balance(address), [t for t in await hub.rpc.token_accounts(address) if t["raw"] > 0]
@@ -195,7 +201,12 @@ async def holdings(hub: Hub, address: str) -> dict[str, Any]:
     known: dict[str, Any] = {}
     try:
         prices = await hub.jupiter.prices([WSOL, *(t["mint"] for t in tokens)][:200])
-        known = {m.mint: m for m in await hub.jupiter.tokens([t["mint"] for t in tokens][:100])} if tokens else {}
+        async with session() as s:
+            known = {x.mint: x for x in (await s.execute(select(Token).where(Token.mint.in_([t["mint"] for t in tokens])))).scalars()}
+        if new := [t["mint"] for t in tokens if t["mint"] not in known][:100]:
+            key = "names:" + sha256(",".join(sorted(new)))
+            found = await cached(key, 3600, lambda: _names(hub, new))
+            known |= {mint: SimpleNamespace(symbol=a, name=b, image=c) for mint, a, b, c in found}
     except AppError:
         pass
     rows = []

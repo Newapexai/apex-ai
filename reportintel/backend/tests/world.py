@@ -38,6 +38,9 @@ def as_json(ix: Instruction) -> dict[str, Any]:
             "accounts": [{"pubkey": str(a.pubkey), "isSigner": a.is_signer, "isWritable": a.is_writable} for a in ix.accounts]}
 
 
+POOL = str(Pubkey.find_program_address([b"pool"], P(JUPITER))[0])
+
+
 class Chain:
     def __init__(self) -> None:
         self.svm = LiteSVM().with_sigverify(False).with_blockhash_check(False)
@@ -108,7 +111,10 @@ class Chain:
             mint = str(Pubkey(raw[:32]))
             dec = bytes(self.svm.get_account(P(mint)).data)[44]
             amount = int.from_bytes(raw[64:72], "little")
-            info = {"mint": mint, "owner": str(Pubkey(raw[32:64])), "tokenAmount": {"amount": str(amount), "decimals": dec, "uiAmount": amount / 10**dec}}
+            owner_ = str(Pubkey(raw[32:64]))
+            if owner_ == str(self.bank.pubkey()):
+                owner_ = POOL                                  # a real pool belongs to a program, not to somebody's key
+            info = {"mint": mint, "owner": owner_, "tokenAmount": {"amount": str(amount), "decimals": dec, "uiAmount": amount / 10**dec}}
             return out | {"data": {"program": "spl-token", "parsed": {"type": "account", "info": info}}}
         if encoding == "jsonParsed" and owner == TOKEN_PROGRAM and len(raw) == 82:
             def opt(b: bytes) -> str | None:
@@ -213,6 +219,7 @@ class World:
         self.slip = 1.0                                    # what the pool really pays, relative to the quote
         self.impact = 0.004
         self.recent: list[str] = []
+        self.updates: list[dict[str, Any]] = []
 
     @property
     def transport(self) -> httpx.MockTransport:
@@ -303,7 +310,12 @@ class World:
             return ok([{"chainId": "solana", "tokenAddress": m} for m, x in self.market.items() if x.get("boost")])
         if host == "gecko.test":
             if "/ohlcv/" in path:
-                return ok({"data": {"attributes": {"ohlcv_list": [[1_790_000_000 + 3600 * i, 1, 1.2, 0.9, 1.1, 500] for i in range(30, 0, -1)]}}})
+                from math import sin
+                from time import time
+                start, last = int(time()) // 3600 * 3600 - 119 * 3600, next((m["price"] for a, m in self.market.items() if a[4:] in path), 1.0)
+                level = [last * (0.6 + 0.4 * i / 119 + 0.08 * sin(i / 5) + 0.05 * sin(i * 1.7)) for i in range(121)]
+                return ok({"data": {"attributes": {"ohlcv_list": [[start + 3600 * i, level[i], max(level[i:i + 2]) * 1.03, min(level[i:i + 2]) * 0.97, level[i + 1], 4000 + 3000 * abs(sin(i))]
+                                                                 for i in range(119, -1, -1)]}}})
             return ok({"data": [], "included": []})
         if host == "stripe.test":
             if r.method == "POST" and path == "/v1/checkout/sessions":
@@ -316,6 +328,8 @@ class World:
             return ok(self.stripe[path.rsplit("/", 1)[1]])
         if host == "telegram.test":
             method = path.rsplit("/", 1)[1]
+            if method == "getUpdates":
+                return ok({"ok": True, "result": [u for u in self.updates if u["update_id"] >= json.loads(r.content)["offset"]]})
             self.telegram.append((method, json.loads(r.content or b"{}")))
             return ok({"ok": True, "result": {"message_id": len(self.telegram), "username": "ReportIntelBot"}})
         return httpx.Response(404, json={"error": f"unknown {host}{path}"})

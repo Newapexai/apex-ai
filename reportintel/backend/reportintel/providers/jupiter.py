@@ -4,8 +4,9 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from ..cache import redis
 from ..errors import AppError, Unavailable
-from .http import ProviderClient
+from .http import ProviderClient, in_trade
 from .models import TokenMarket, https, num, when, whole
 
 
@@ -102,12 +103,21 @@ class Jupiter:
         return self._many(await self.client.get("/tokens/v2/search", query=query[:60]))
 
     async def prices(self, mints: list[str]) -> dict[str, float]:
+        """Prices in US dollars. Position monitoring always asks; for everything else a price may be ten seconds old."""
         out: dict[str, float] = {}
-        for i in range(0, len(mints), 50):
-            data = await self.client.get("/price/v3", ids=",".join(mints[i : i + 50]))
-            for mint, row in data.items():
-                if row and (p := num(row.get("usdPrice"))):
-                    out[mint] = p
+        mints = list(dict.fromkeys(mints))
+        if not in_trade() and mints:
+            known = zip(mints, await redis().mget([f"price:{m}" for m in mints]), strict=True)
+            out = {m: float(p) for m, p in known if p is not None}
+        missing = [m for m in mints if m not in out]
+        for i in range(0, len(missing), 50):
+            data = await self.client.get("/price/v3", ids=",".join(missing[i : i + 50]))
+            fresh = {mint: p for mint, row in data.items() if row and (p := num(row.get("usdPrice")))}
+            pipe = redis().pipeline(transaction=False)
+            for mint, p in fresh.items():
+                pipe.set(f"price:{mint}", p, ex=10)
+            await pipe.execute()
+            out |= fresh
         return out
 
     async def quote(self, input_mint: str, output_mint: str, amount: int) -> tuple[int, float | None]:

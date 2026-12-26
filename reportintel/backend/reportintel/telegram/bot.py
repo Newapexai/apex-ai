@@ -351,7 +351,7 @@ class Bot:
         out = ["👛 <b>My Wallet</b>"]
         for title, w in (("Phantom", ext), ("Trading wallet", tr)):
             if w is None:
-                out.append(f"\n<b>{title}</b>: not {'connected' if w is ext else 'created'}")
+                out.append(f"\n<b>{title}</b>: not {'connected' if title == 'Phantom' else 'created'}")
                 continue
             h = await wallets.holdings(self.core.hub, w.address)
             out.append(

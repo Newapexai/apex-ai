@@ -328,3 +328,19 @@ async def test_price_impact_and_missing_data_stop_a_purchase(world, engine, trad
     o = await engine.buy(c.id, mint, "t", "auto", key(), SOL // 20)
     assert o.status == "rejected" and "jupiter" in o.error
     assert WSOL
+
+
+async def test_signer_backup_and_wrong_master_key(tmp_path):
+    from cryptography.exceptions import InvalidTag
+
+    from reportintel.signer.service import Signer
+    owner = Keypair()
+    text = f"Create.\n\nOwner: {owner.pubkey()}\nNonce: 1"
+    a = Signer("m" * 40, str(tmp_path / "a.db"), None, backup_dir=str(tmp_path / "copies"))
+    address = a.create(str(owner.pubkey()), text, str(owner.sign_message(text.encode())))
+    copy = tmp_path / "copies/signer-latest.db"
+    assert bytes(a._wallet(address)[0]) not in copy.read_bytes()
+    restored = Signer("m" * 40, str(copy), None)                                     # the disk is gone, the copy takes over
+    assert str(restored._wallet(address)[0].pubkey()) == address
+    with pytest.raises(InvalidTag):
+        Signer("x" * 40, str(copy), None)
