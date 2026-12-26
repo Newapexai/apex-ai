@@ -71,6 +71,13 @@ ASK = {
 }
 
 
+DESCRIPTION = (
+    "ReportIntel watches the Solana market for you.\n\n"
+    "• Scanner for new and trending tokens\n• AI analysis and risk check\n• Buying, selling, stop-loss and take-profit within limits you sign yourself\n"
+    "• Alerts\n\nNew tokens often lose all their value. Never send anybody your recovery phrase. We never ask for it.\n\nPress START to begin."
+)
+
+
 class Bot:
     def __init__(self, core: Core, tg: Telegram):
         self.core, self.tg = core, tg
@@ -80,6 +87,10 @@ class Bot:
     async def setup(self) -> None:
         await self.tg.call("deleteWebhook")
         await self.tg.call("setMyCommands", commands=[{"command": k, "description": v} for k, v in COMMANDS.items()])
+        # Shown in the empty chat, before a new customer presses Start.
+        await self.tg.call("setMyDescription", description=DESCRIPTION)
+        await self.tg.call("setMyShortDescription", short_description="Solana scanner, AI analysis and trading within limits you sign yourself.")
+        await self.tg.call("setChatMenuButton", menu_button={"type": "commands"})
 
     async def poll(self) -> None:
         """Long polling. The offset is stored, so a restart neither loses nor repeats an update."""
