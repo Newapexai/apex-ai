@@ -3,6 +3,7 @@
 import csv
 import io
 import json
+import math
 import secrets
 import uuid
 from datetime import timedelta
@@ -360,5 +361,5 @@ async def subscription_view(s: AsyncSession, customer_id: uuid.UUID) -> dict[str
         "expires_at": sub.expires_at.isoformat() if sub else None,
         "started_at": sub.started_at.isoformat() if sub else None,
         "renewals": sub.renewals if sub else 0,
-        "days_left": max(0, (sub.expires_at - now()).days) if sub and a.active else 0,
+        "days_left": max(0, math.ceil((sub.expires_at - now()).total_seconds() / 86400)) if sub and a.active else 0,
     }
