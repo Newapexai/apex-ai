@@ -122,6 +122,8 @@ test('backup, erase and restore', async ({ page }) => {
   await page.getByRole('button', { name: 'Erase everything' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Erase' }).click();
   await expect.poll(() => page.evaluate(() => localStorage.getItem('apex-phone:watchlists'))).toBeNull();
+  await expect(page.getByText('Everything is erased')).toBeVisible();
+  await expect(box).toHaveValue(text); // it may be the only backup
   await box.fill('nonsense');
   await page.getByRole('button', { name: 'Restore' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Restore' }).click();

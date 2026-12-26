@@ -27,9 +27,10 @@ export function YourData() {
       toast({ title: 'The backup is in the text field', body: 'Select it and copy it.' });
     }
   };
+  // The text stays after erasing, because it may be the only backup.
   const act = (path: string, body: object, title: string) =>
     api(path, { method: 'POST', body })
-      .then(() => (setText(''), setError(''), toast({ title }), client.invalidateQueries()))
+      .then(() => (path === 'phone/restore' && setText(''), setError(''), toast({ title }), client.invalidateQueries()))
       .catch((e: Error) => setError(e.message));
   return (
     <div className="space-y-3">

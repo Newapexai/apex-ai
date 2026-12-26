@@ -24,10 +24,10 @@ const stored = (): Overlay[] => {
   }
 };
 
-/** The data that comes with the phone edition has no bars below one hour. */
-const useIntervals = () => {
+/** The data that comes with the phone edition has no bars below one hour, and stocks always come from there. */
+const useIntervals = (id: string) => {
   const phone = useStatus().data?.phone;
-  return phone && !phone.live ? INTERVALS.filter(([i]) => i !== '5m' && i !== '15m') : INTERVALS;
+  return phone && !(phone.live && /^(crypto|dex):/.test(id)) ? INTERVALS.filter(([i]) => i !== '5m' && i !== '15m') : INTERVALS;
 };
 
 export default function AssetPage() {
@@ -151,7 +151,7 @@ function Loaded({ id, info }: { id: string; info: AssetInfo }) {
 
 function ChartPanel({ id, candles, interval, setInterval, levels }: { id: string; candles: ReturnType<typeof useCandles>; interval: Interval; setInterval: (i: Interval) => void; levels?: Snapshot['levels'] }) {
   const [show, setShow] = useState<Overlay[]>(stored);
-  const intervals = useIntervals();
+  const intervals = useIntervals(id);
   const [table, setTable] = useState(false);
   const toggle = (o: Overlay) => {
     const next = show.includes(o) ? show.filter((x) => x !== o) : [...show, o];

@@ -117,7 +117,7 @@ function Workbench({ catalogue }: { catalogue: Catalogue }) {
                   const oldest = now - LIMIT[i] * DAY;
                   if (Date.parse(start) / 1000 < oldest) setStart(isoDay(oldest));
                 }}
-                options={[...(phone && !phone.live ? [] : ([['15m', '15 min']] as [Interval, string][])), ['1h', '1 h'], ['4h', '4 h'], ['1d', '1 day'], ['1w', '1 week']]}
+                options={[...(phone && !(phone.live && assets.every((a) => a.id.startsWith('crypto:'))) ? [] : ([['15m', '15 min']] as [Interval, string][])), ['1h', '1 h'], ['4h', '4 h'], ['1d', '1 day'], ['1w', '1 week']]}
                 className="w-full"
               />
             </div>
