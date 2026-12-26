@@ -1,0 +1,5 @@
+game/.godot/
+build/
+__pycache__/
+*.tmp
+game/tex/_imp_*

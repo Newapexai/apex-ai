@@ -1,0 +1,163 @@
+extends Node3D
+## Real tree positions. Near cells draw three mesh detail levels, everything further is an impostor quad.
+const CELL := 64.0
+const HALF := 2048.0
+const NAMES := ["oak", "linden", "acacia", "walnut", "poplar", "fruit", "spruce", "birch", "bush", "vine"]
+var species := []                       # [height, extent, [mesh lod0..2] ] for every species variant
+var data: PackedFloat32Array
+var start: PackedInt32Array
+var mats: Array[ShaderMaterial] = []
+var imp_mat := ShaderMaterial.new()
+var _cells := {}
+var _last := Vector2(1e9, 0)
+var bands := [0.0, 26.0, 75.0, 170.0]
+var scale_lod := 1.0
+var _imp: Array[RID] = []
+var _keep := []
+
+func _ready() -> void:
+	var f := FileAccess.get_file_as_bytes("res://world/plants.bin")
+	var o := 8
+	for s in f.decode_s32(0):
+		for v in f.decode_s32(4):
+			var h := f.decode_float(o); var ext := Vector3(f.decode_float(o + 4), f.decode_float(o + 8), f.decode_float(o + 12)); o += 16
+			var l := []
+			for k in 3:
+				var nv := f.decode_s32(o); var ni := f.decode_s32(o + 4); o += 8
+				var a := []
+				a.resize(Mesh.ARRAY_MAX)
+				a[Mesh.ARRAY_VERTEX] = f.slice(o, o + nv * 12).to_vector3_array(); o += nv * 12
+				a[Mesh.ARRAY_NORMAL] = f.slice(o, o + nv * 12).to_vector3_array(); o += nv * 12
+				a[Mesh.ARRAY_TEX_UV] = f.slice(o, o + nv * 8).to_vector2_array(); o += nv * 8
+				a[Mesh.ARRAY_CUSTOM0] = f.slice(o, o + nv * 4); o += nv * 4
+				a[Mesh.ARRAY_INDEX] = f.slice(o, o + ni * 4).to_int32_array(); o += ni * 4
+				var m := ArrayMesh.new()
+				m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+				l.append(m)
+			species.append([h, ext, l])
+	for k in 3:
+		var m := make_material()
+		mats.append(m)
+	imp_mat.shader = load("res://shaders/impostor.gdshader")
+	if ResourceLoader.exists("res://tex/impostor_albedo.webp"):
+		imp_mat.set_shader_parameter("atlas_albedo", load("res://tex/impostor_albedo.webp")); imp_mat.set_shader_parameter("atlas_normal", load("res://tex/impostor_normal.webp"))
+	set_lod(1.0)
+	var b := FileAccess.get_file_as_bytes("res://world/trees.bin")
+	var n := b.decode_s32(0)
+	start = b.slice(4, 4 + 4097 * 4).to_int32_array()
+	data = b.slice(4 + 4097 * 4, 4 + 4097 * 4 + n * 24).to_float32_array()
+	_build_impostors()
+
+static func make_material() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/tree.gdshader")
+	for t in ["leaf_albedo", "leaf_normal", "bark_albedo", "bark_normal"]: m.set_shader_parameter(t, load("res://tex/%s.webp" % t))
+	return m
+
+func set_lod(k: float) -> void:
+	scale_lod = k
+	for i in 3:
+		mats[i].set_shader_parameter("band", Vector2(bands[i], bands[i + 1]) * k)
+		mats[i].set_shader_parameter("soft", [4.0, 8.0, 14.0][i] * k)
+	imp_mat.set_shader_parameter("near_end", bands[3] * k)
+	_last = Vector2(1e9, 0)
+	for c in _cells.values(): _free_cell(c)
+	_cells.clear()
+
+func _variant(i: int) -> int:
+	return int(data[i * 6 + 5]) * 2 + (int(data[i * 6 + 4] * 100.0) & 1)
+
+func _append(buf: PackedFloat32Array, i: int, impostor: bool) -> void:
+	var o := i * 6; var sp := _variant(i); var h: float = species[sp][0]; var s := data[o + 3] / h; var r := data[o + 4]
+	var c := fposmod(r * 37.7, 1.0); var d := fposmod(r * 91.3, 1.0)
+	if impostor:
+		var ext: Vector3 = species[sp][1]; var w := maxf(ext.x, ext.z) * 2.3 * s
+		buf.append_array([w, 0, 0, data[o], 0, data[o + 3] * 1.06, 0, data[o + 1] - 0.15, 0, 0, w, data[o + 2], c, d, r / TAU, sp / 255.0])
+	else:
+		var cs := cos(r) * s; var sn := sin(r) * s; var sy := s * (0.94 + 0.12 * c)
+		var kind := int(data[o + 5]); var white := 1.0 if (kind != 8 and kind != 9 and data[o + 3] < 13.0 and Ground.cover.get_pixel(clampi(int((data[o] + HALF) * 0.5), 0, 2047), clampi(int((data[o + 2] + HALF) * 0.5), 0, 2047)).r < 0.2 and d < 0.62) else 0.0
+		buf.append_array([cs, 0, sn, data[o], 0, sy, 0, data[o + 1] - 0.12, -sn, 0, cs, data[o + 2], c, d, r / TAU, white])
+
+func _multimesh(buf: PackedFloat32Array, mesh: RID) -> RID:
+	var mm := RenderingServer.multimesh_create()
+	RenderingServer.multimesh_allocate_data(mm, buf.size() / 16, RenderingServer.MULTIMESH_TRANSFORM_3D, false, true)
+	RenderingServer.multimesh_set_mesh(mm, mesh)
+	RenderingServer.multimesh_set_buffer(mm, buf)
+	return mm
+
+func _build_impostors() -> void:
+	var q := ArrayMesh.new(); var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-0.5, 0, 0), Vector3(0.5, 0, 0), Vector3(0.5, 1, 0), Vector3(-0.5, 1, 0)])
+	a[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
+	a[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)])
+	a[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 2, 1, 0, 3, 2])
+	q.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	_keep.append(q)
+	for z in range(0, 64, 4):
+		for x in range(0, 64, 4):
+			var buf := PackedFloat32Array(); var lo := 1e9; var hi := -1e9
+			for zz in range(z, z + 4):
+				for i in range(start[zz * 64 + x], start[zz * 64 + x + 4]):
+					_append(buf, i, true); lo = minf(lo, data[i * 6 + 1]); hi = maxf(hi, data[i * 6 + 1] + data[i * 6 + 3])
+			if buf.is_empty(): continue
+			var mm := _multimesh(buf, q.get_rid())
+			var r := RenderingServer.instance_create2(mm, get_world_3d().scenario)
+			RenderingServer.instance_geometry_set_material_override(r, imp_mat.get_rid())
+			RenderingServer.instance_set_custom_aabb(r, AABB(Vector3(x * CELL - HALF - 6, lo - 1, z * CELL - HALF - 6), Vector3(268, hi - lo + 3, 268)))
+			RenderingServer.instance_geometry_set_cast_shadows_setting(r, RenderingServer.SHADOW_CASTING_SETTING_OFF)
+			_imp.append(mm); _imp.append(r)
+
+func update(p: Vector3, _dt: float) -> void:
+	if Vector2(p.x, p.z).distance_squared_to(_last) < 16.0: return
+	_last = Vector2(p.x, p.z)
+	var far: float = bands[3] * scale_lod + 6.0; var want := {}
+	var r := int(ceil(far / CELL)); var cx := int(floor((p.x + HALF) / CELL)); var cz := int(floor((p.z + HALF) / CELL))
+	for z in range(maxi(cz - r, 0), mini(cz + r, 63) + 1):
+		for x in range(maxi(cx - r, 0), mini(cx + r, 63) + 1):
+			var k := z * 64 + x
+			if start[k] == start[k + 1]: continue
+			var dx := maxf(maxf(x * CELL - HALF - p.x, p.x - x * CELL + HALF - CELL), 0.0); var dz := maxf(maxf(z * CELL - HALF - p.z, p.z - z * CELL + HALF - CELL), 0.0)
+			var d := sqrt(dx * dx + dz * dz); var dm := d + CELL * 1.42
+			if d > far: continue
+			want[k] = true
+			if not _cells.has(k): _cells[k] = _make_cell(k)
+			for e in _cells[k]:           # [instance, multimesh, lod]
+				var on: bool = d < bands[e[2] + 1] * scale_lod + 5.0 and dm > bands[e[2]] * scale_lod - 16.0
+				RenderingServer.instance_set_visible(e[0], on)
+	for k in _cells.keys():
+		if not want.has(k): _free_cell(_cells[k]); _cells.erase(k)
+
+func _make_cell(k: int) -> Array:
+	var by := {}; var lo := 1e9; var hi := -1e9
+	for i in range(start[k], start[k + 1]):
+		var v := _variant(i)
+		if not by.has(v): by[v] = PackedFloat32Array()
+		var b: PackedFloat32Array = by[v]
+		_append(b, i, false); by[v] = b
+		lo = minf(lo, data[i * 6 + 1]); hi = maxf(hi, data[i * 6 + 1] + data[i * 6 + 3] * 1.1)
+	var out := []; var box := AABB(Vector3((k % 64) * CELL - HALF - 5, lo - 1, (k / 64) * CELL - HALF - 5), Vector3(CELL + 10, hi - lo + 2, CELL + 10))
+	for v in by:
+		for l in 3:
+			var mm := _multimesh(by[v], species[v][2][l].get_rid())
+			var r := RenderingServer.instance_create2(mm, get_world_3d().scenario)
+			RenderingServer.instance_geometry_set_material_override(r, mats[l].get_rid())
+			RenderingServer.instance_set_custom_aabb(r, box)
+			out.append([r, mm, l])
+	return out
+
+func _free_cell(c: Array) -> void:
+	for e in c: RenderingServer.free_rid(e[0]); RenderingServer.free_rid(e[1])
+
+## trunks within reach of a point, for collisions: [x, z, radius]
+func trunks(x: float, z: float, reach: float) -> Array:
+	var out := []; var i0 := clampi(int((x + HALF - reach) / CELL), 0, 63); var i1 := clampi(int((x + HALF + reach) / CELL), 0, 63)
+	for cz in range(clampi(int((z + HALF - reach) / CELL), 0, 63), clampi(int((z + HALF + reach) / CELL), 0, 63) + 1):
+		for i in range(start[cz * 64 + i0], start[cz * 64 + i1 + 1]):
+			var o := i * 6
+			if absf(data[o] - x) < reach and absf(data[o + 2] - z) < reach and int(data[o + 5]) != 8: out.append([data[o], data[o + 2], 0.02 * data[o + 3]])
+	return out
+
+func _exit_tree() -> void:
+	for r in _imp: RenderingServer.free_rid(r)
+	for c in _cells.values(): _free_cell(c)
