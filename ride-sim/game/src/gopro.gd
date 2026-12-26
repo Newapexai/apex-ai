@@ -52,7 +52,7 @@ func follow(T: Transform3D, r: Ride, rider: Rider, m: Machine, dt: float, sky: N
 	var idle := Vector3(noise.get_noise_1d(t * 0.35), noise.get_noise_1d(t * 0.31 + 40), noise.get_noise_1d(t * 0.4 + 80)) * 0.011 * (1.0 - 0.6 * S)
 	look_t -= dt
 	if look_t < 0.0: look = look.lerp(Vector2.ZERO, minf(dt * 4.0, 1.0))
-	var tilt: float = [-0.30, -0.36, -0.16, 0.0][mt] if rider.seated else [-0.285, -0.40, -0.17, 0.0][mt]
+	var tilt: float = [-0.30, -0.49, -0.16, 0.0][mt] if rider.seated else [-0.285, -0.48, -0.17, 0.0][mt]
 	var bs := Basis(Vector3.UP, y + idle.y + _kp.y) * Basis(Vector3.BACK, ro + idle.z + _kp.z); var pos: Vector3
 	match mt:
 		0: pos = T * (rider.chest + (Vector3(0, 0.118, 0.066) if rider.seated else Vector3(0, 0.055, 0.030)) + sway + Vector3(0, r.yr * 0.55, 0))

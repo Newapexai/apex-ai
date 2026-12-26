@@ -53,7 +53,7 @@ func _ready() -> void:
 			var rnd := fposmod(x * 0.731 + z * 0.417, 1.0)
 			if rnd < 0.06: continue                  # some are always out
 			var v := Vector3(0, 8.3, -1.72).rotated(Vector3.UP, r) if k == K.POLE_LAMP else Vector3(0, 8.85, -1.95).rotated(Vector3.UP, r)
-			lamps.append(Vector3(x, data[q + 2], z) + v); lamp_col.append(Color(1.0, 0.60, 0.27) if _warm(k, rnd) else Color(1.0, 0.90, 0.75))
+			lamps.append(Vector3(x, data[q + 2], z) + v); lamp_col.append(Color(1.0, 0.65, 0.35) if _warm(k, rnd) else Color(1.0, 0.90, 0.75))
 	for key: Vector3i in groups:
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = meshes[key.z]; mm.instance_count = groups[key].size()
 		for j in groups[key].size():
@@ -122,4 +122,4 @@ func update(p: Vector3, _dt: float) -> void:
 	for i in _lights.size():
 		var l := _lights[i]; l.visible = i < near.size() and i < max_lights
 		if l.visible:
-			var j: int = near[i][1]; l.position = lamps[j]; l.light_color = lamp_col[j]; l.light_energy = 27.0 * on * (1.0 - smoothstep(130.0, 178.0, sqrt(near[i][0]))); l.shadow_enabled = i < shadow_lights
+			var j: int = near[i][1]; l.position = lamps[j]; l.light_color = lamp_col[j]; l.light_energy = 105.0 * on * (1.0 - smoothstep(130.0, 178.0, sqrt(near[i][0]))); l.shadow_enabled = i < shadow_lights

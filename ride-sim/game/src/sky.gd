@@ -60,7 +60,8 @@ func apply() -> void:
 	var block := 1.0 - 0.985 * smoothstep(0.55, 0.92, cloud)
 	var moon := Vector3(-0.35, 0.62, 0.45).normalized()
 	if s.y > -0.01:
-		sun.light_color = c / maxf(c.r, 0.001); sun.light_energy = 3.4 * c.r * up * block
+		var lc := c / maxf(c.r, 0.001); var awb := smoothstep(4.0, 14.0, am)      # low sun: the camera's white balance takes back part of the red
+		sun.light_color = lc.lerp(Color(1.0, pow(lc.g, 0.65) * 0.88 + 0.12, pow(lc.b, 0.65) * 0.88 + 0.12), awb); sun.light_energy = 3.4 * c.r * up * block
 		sun.look_at_from_position(Vector3.ZERO, -s, Vector3.UP if absf(s.y) < 0.98 else Vector3.RIGHT)
 	else:
 		sun.light_color = Color(0.62, 0.74, 1.0); sun.light_energy = 0.018 * night * (1.0 - 0.9 * cloud)
@@ -68,10 +69,10 @@ func apply() -> void:
 	sun.shadow_enabled = sun.light_energy > 0.004
 	sun.light_angular_distance = 0.5 + 3.0 * smoothstep(0.3, 0.7, cloud)
 	mat.set_shader_parameter("coverage", cloud); mat.set_shader_parameter("density", 1.0 + 1.6 * rain + 0.8 * smoothstep(0.7, 1.0, cloud)); mat.set_shader_parameter("haze", 1.0 + 3.0 * fog + 0.6 * cloud)
-	mat.set_shader_parameter("sun_color", Vector3(tr.x, tr.y, tr.z) * 3.2 * up); mat.set_shader_parameter("star_gain", night * (1.0 - smoothstep(0.4, 0.9, cloud))); mat.set_shader_parameter("moon_dir", moon)
+	mat.set_shader_parameter("sun_color", Vector3(tr.x, tr.y, tr.z) * 3.2 * up); mat.set_shader_parameter("star_gain", night * (1.0 - smoothstep(0.4, 0.9, cloud))); mat.set_shader_parameter("moon_dir", moon); mat.set_shader_parameter("true_sun", s)
 	env.fog_density = 0.00016 + 0.0009 * rain + 0.012 * fog * fog + 0.00012 * cloud
 	var day := smoothstep(-0.1, 0.3, s.y)
-	env.fog_light_color = Color(0.60, 0.68, 0.78).lerp(Color(0.62, 0.64, 0.66), cloud); env.fog_light_energy = 0.02 + 0.85 * day; env.fog_sun_scatter = 0.15 * (1.0 - cloud)
+	env.fog_light_color = Color(0.60, 0.68, 0.78).lerp(Color(0.62, 0.64, 0.66), cloud); env.fog_light_energy = 0.004 + 0.016 * (1.0 - night) + 0.85 * day; env.fog_sun_scatter = 0.15 * (1.0 - cloud)
 	env.ambient_light_energy = 1.0 + flash * 3.0; env.background_energy_multiplier = 1.0 + flash * 2.0
 	# screen-space effects only while they show
 	env.ssr_enabled = ssr_level > 0 and wet > 0.12; env.ssr_max_steps = 40 if ssr_level < 2 else 64; env.ssr_fade_in = 0.12; env.ssr_fade_out = 1.6; env.ssr_depth_tolerance = 0.45

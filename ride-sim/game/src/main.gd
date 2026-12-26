@@ -32,7 +32,7 @@ func _keys() -> void:
 
 ## start places are found on the real street network once, from a rough position
 func spot(i: int) -> Array:
-	var S := [[Vector2(947, 892), Vector2(0.84, -0.54), 0, "Strada Nicolae Gribov"], [Vector2(1300, -968), Vector2(-1, -0.2), 0, "Strada Alba Iulia"], [Vector2(1394, 237), Vector2(-0.5, -0.8), 0, "Strada Tudor Vladimirescu"], [Vector2(-293, -176), Vector2(-0.34, -0.94), 2, ""], [Vector2(-300, 1500), Vector2(1, -0.4), 0, "Strada Nicolae Testemițanu"], [Vector2(-1100, -470), Vector2(0.88, -0.48), 0, ""], [Vector2(-1000, 1500), Vector2(1, 0), 2, ""]]
+	var S := [[Vector2(985, 868), Vector2(0.84, -0.54), 0, "Strada Nicolae Gribov"], [Vector2(1300, -968), Vector2(-1, -0.2), 0, "Strada Alba Iulia"], [Vector2(1394, 237), Vector2(-0.5, -0.8), 0, "Strada Tudor Vladimirescu"], [Vector2(-293, -176), Vector2(-0.34, -0.94), 2, ""], [Vector2(-300, 1500), Vector2(1, -0.4), 0, "Strada Nicolae Testemițanu"], [Vector2(-1100, -470), Vector2(0.88, -0.48), 0, ""], [Vector2(-1000, 1500), Vector2(1, 0), 2, ""]]
 	var s: Array = S[clampi(i, 0, S.size() - 1)]; var n := roads.nearest(s[0], s[2], 12, s[3]); var d: Vector2 = n.dir * (1.0 if n.dir.dot(s[1]) >= 0 else -1.0); var p: Vector2 = n.p + Vector2(-d.y, d.x) * minf(roads.width[n.road] * 0.22, 1.7); return [p, atan2(-d.x, -d.y)]
 
 func go_to(p: Vector2, h: float) -> void:
@@ -276,6 +276,6 @@ func _sim(a: String) -> void:
 		for i in 7: var q := spot(i); var nr := roads.nearest(q[0], 3, 12); go_to(q[0], q[1]); ride.tick(STEP, inp); print("SPOT %d at %s yaw %.2f road %d kind %d width %.1f '%s' surface %s, slope %.2f" % [i, q[0].round(), q[1], nr.road, roads.kind[nr.road], roads.width[nr.road], roads.street(q[0]), Spec.NAMES[ride.surf_f], ride.grade])
 	if "lamps" in OS.get_cmdline_user_args():
 		world.sky.hour = 23.2; world.sky.apply(); var pr: Node = world.parts[3]; pr.update(ride.pos, 0.0); var lt := []
-		for l in pr._lights: if l.visible: lt.append("%s e%.1f" % [(l.position - ride.pos).round(), l.light_energy])
+		for l in pr._lights: if l.visible: lt.append("%.0f m away, %.1f over ground, e%.0f %s" % [Vector2(l.position.x - ride.pos.x, l.position.z - ride.pos.z).length(), l.position.y - Ground.height(l.position.x, l.position.z), l.light_energy, l.global_transform.basis.z.round()])
 		print("LAMPS night %.2f, %d lamps, %d lights, most %d: " % [world.sky.night, pr.lamps.size(), pr._lights.size(), pr.max_lights], lt.slice(0, 6))
 	print("SIM spot %s %s: %.0f m, top %.0f km/h, off road %.1f%%, falls %s, knock %.2f, air %.2f s, bottomed %d, tick %.3f ms, all %.0f ms, surfaces %s, soc %.3f, walls %d" % [p[0], p[1], ride.odo, vm, 100.0 * off / n, falls, hits, airt, bot, tick_us / 1000.0 / n, (Time.get_ticks_usec() - t0) / 1000.0, surfs, ride.soc, walls_n]); get_tree().quit()

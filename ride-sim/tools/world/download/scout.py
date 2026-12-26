@@ -1,7 +1,7 @@
 import pyarrow.fs as fs, pyarrow.dataset as ds, pyarrow.compute as pc, pyarrow.parquet as pq, sys, time, os
 from concurrent.futures import ThreadPoolExecutor
 fs.initialize_s3(fs.S3LogLevel.Off) if False else None
-s3=fs.S3FileSystem(anonymous=True,region='us-west-2',proxy_options=os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy'),tls_ca_file_path='/root/.ccr/ca-bundle.crt')
+s3=fs.S3FileSystem(anonymous=True,region='us-west-2',proxy_options=os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy'),tls_ca_file_path=os.environ.get('SSL_CERT_FILE'))
 W,S,E,N=28.66,46.95,28.90,47.10
 R="overturemaps-us-west-2/release/2026-12-16.0"
 f=(pc.field("bbox","xmin")<E)&(pc.field("bbox","xmax")>W)&(pc.field("bbox","ymin")<N)&(pc.field("bbox","ymax")>S)

@@ -23,7 +23,7 @@ void vertex() {
 	float e = -max(dp, du); float grow = smoothstep(0.02, 0.9, e + (mid - 0.5) * 0.5); float hump = step(du, 0.6) * 0.0 + (1.0 - smoothstep(0.12, 0.42, cen)) * step(dp, -0.5) * step(0.7, du) * smoothstep(0.45, 0.7, mid);
 	float p = grow * (1.0 - cov.g * 0.85) * (1.0 - smoothstep(0.35, 0.8, cov.r) * 0.86) * (1.0 - smoothstep(0.25, 0.9, cov.b) * 0.72); p = max(p, hump * 0.85); p *= 0.35 + 0.95 * smoothstep(0.22, 0.6, mid * 0.6 + big * 0.5);
 	float dry = clamp(0.98 - cov.a * 1.1 + (big - 0.5) * 0.7 + (mid - 0.5) * 0.25, 0.0, 1.0);
-	if (rnd.x > p || l < 0.5 || max(abs(xz.x), abs(xz.y)) > 2040.0) keep = 0.0;
+	if (p < 0.01 || rnd.x > p || l < 0.5 || max(abs(xz.x), abs(xz.y)) > 2040.0) keep = 0.0;
 	float kind = rnd.y < mix(0.86, 0.18, dry) ? 10.0 : 11.0; float hh = mix(0.20, 0.52, grow * (0.3 + 0.7 * big)) * mix(0.75, 1.35, rnd.z);
 	if (rnd.w > 0.965) { kind = rnd.z > 0.5 ? 12.0 : 14.0; } else if (rnd.w > 0.90) { kind = rnd.z > 0.5 ? 13.0 : 15.0; hh *= 0.95; }
 	if (hump > 0.1 && p < 0.9) { kind = rnd.z > 0.6 ? 11.0 : 10.0; hh *= 0.8; } if (kind == 11.0) hh *= 1.45; hh *= mix(1.0, 0.45, smoothstep(0.2, 0.7, cov.b)) * mix(1.0, 0.55, hump) * size_k; if (cov.r > 0.5) hh *= 0.8;

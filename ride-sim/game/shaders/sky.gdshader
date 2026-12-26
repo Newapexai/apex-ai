@@ -6,6 +6,7 @@ uniform float coverage = 0.45;      // 0 clear, 1 overcast
 uniform float density = 1.0;
 uniform float haze = 1.0;
 uniform vec3 sun_color = vec3(1.0);
+uniform vec3 true_sun = vec3(0.4, 0.8, 0.4);   // not the global sun_dir: that one is the moon at night
 uniform vec3 moon_dir = vec3(0.3, 0.6, -0.5);
 uniform float star_gain = 0.0;
 const float RE = 6371e3; const float RA = 6431e3;
@@ -22,16 +23,19 @@ vec3 atmosphere(vec3 dir, vec3 sun) {
 	}
 	float mu = dot(dir, sun), g = 0.78; float pr = 0.0596831 * (1.0 + mu * mu), pm = 0.1193662 * (1.0 - g * g) * (1.0 + mu * mu) / ((2.0 + g * g) * pow(1.0 + g * g - 2.0 * g * mu, 1.5));
 	vec3 ms = BR * sr * 0.035 + BM * haze * sm * 0.03;             // cheap multiple scattering
-	return (sr * BR * pr + sm * BM * haze * pm + ms) * 20.0 * mix(1.0, 0.015, smoothstep(-0.07, -0.23, sun.y));
+	// twilight: light scattered more than once keeps the sky blue until the sun is about 9 degrees down
+	float tw = smoothstep(-0.20, -0.10, sun.y); tw *= tw * (1.0 - smoothstep(-0.04, 0.05, sun.y));
+	vec3 blue = mix(vec3(0.085, 0.080, 0.100), vec3(0.028, 0.052, 0.115), smoothstep(0.0, 0.45, dir.y)) * (0.8 + 0.35 * mu);
+	return (sr * BR * pr + sm * BM * haze * pm + ms) * 20.0 * mix(1.0, 14.0, smoothstep(0.0, -0.10, sun.y)) + blue * tw;
 }
 float cloud(vec3 p, float lod) {
 	vec3 q = p / 5200.0 + vec3(wind.w * 0.0012, 0.0, wind.w * 0.0007); float a = textureLod(cloud_noise, q, lod).r, b = textureLod(cloud_noise, q * 4.3 + 0.37, lod).r, c = textureLod(cloud_noise, q * 13.0, lod).r;
 	float h = clamp((p.y - 1500.0) / 900.0, 0.0, 1.0), shape = smoothstep(0.0, 0.18, h) * smoothstep(1.0, 0.35, h);
 	return clamp((a * 0.62 + b * 0.27 + c * 0.11) - mix(0.72, 0.30, coverage), 0.0, 1.0) * shape * 5.0;
 }
-vec3 town(vec3 d) { return vec3(0.0125, 0.0082, 0.0050) * exp(-max(d.y, 0.0) * 7.0) * (0.55 + 0.45 * d.x) * night * haze * 0.8; }
+vec3 town(vec3 d) { return vec3(0.0125, 0.0082, 0.0050) * exp(-max(d.y, 0.0) * 7.0) * (0.55 + 0.45 * d.x) * night * haze * 2.0; }
 void sky() {
-	vec3 sun = LIGHT0_ENABLED ? normalize(sun_dir) : normalize(sun_dir); vec3 d = EYEDIR;
+	vec3 sun = normalize(true_sun); vec3 d = EYEDIR;
 	if (AT_QUARTER_RES_PASS || AT_CUBEMAP_PASS) {
 		vec4 r = vec4(0.0, 0.0, 0.0, 1.0);
 		if (d.y > 0.015) {
@@ -49,7 +53,7 @@ void sky() {
 			float f = exp(-t0 / 26000.0); r.rgb *= f; r.a = mix(1.0, r.a, f);
 		}
 		COLOR = r.rgb; ALPHA = 1.0 - r.a;
-		if (AT_CUBEMAP_PASS) { vec3 a = atmosphere(d, sun); COLOR = a * (r.a) + r.rgb; if (d.y < 0.0) COLOR = mix(COLOR, vec3(0.055, 0.060, 0.040) * (0.1 + 1.2 * max(sun.y, 0.0)) * 1.4, smoothstep(0.0, -0.08, d.y)); COLOR += vec3(0.0008, 0.0010, 0.0018) + town(d); }
+		if (AT_CUBEMAP_PASS) { vec3 a = atmosphere(d, sun); COLOR = a * (r.a) + r.rgb; if (d.y < 0.0) COLOR = mix(COLOR, vec3(0.055, 0.060, 0.040) * (0.1 * smoothstep(-0.12, 0.0, sun.y) + 0.012 + 1.2 * max(sun.y, 0.0)) * 1.4, smoothstep(0.0, -0.08, d.y)); COLOR += vec3(0.0008, 0.0010, 0.0018) + town(d); }
 	} else {
 		vec3 c = atmosphere(d, sun); float mu = dot(d, sun);
 		c += sun_color * 60.0 * smoothstep(0.99994, 0.999965, mu) * step(0.0, d.y); 

@@ -5,7 +5,7 @@ from rasterio.warp import reproject,Resampling
 from rasterio.transform import from_origin
 from rasterio.vrt import WarpedVRT
 import re,urllib.request,math
-os.environ.update(AWS_NO_SIGN_REQUEST='YES',GDAL_DISABLE_READDIR_ON_OPEN='EMPTY_DIR',CURL_CA_BUNDLE='/root/.ccr/ca-bundle.crt',GDAL_HTTP_MAX_RETRY='4',GDAL_HTTP_RETRY_DELAY='2')
+os.environ.update(AWS_NO_SIGN_REQUEST='YES',GDAL_DISABLE_READDIR_ON_OPEN='EMPTY_DIR',GDAL_HTTP_MAX_RETRY='4',GDAL_HTTP_RETRY_DELAY='2')
 def grab(url,out,res,rs,pad=0,bands=None):
     n=int((SIZE+2*pad)/res)
     with rasterio.open(url) as s:
