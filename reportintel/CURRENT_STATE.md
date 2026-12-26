@@ -14,7 +14,7 @@ As of 26 December 2026.
 | Sale | The same for one real holding, whole balance: works |
 | DexScreener, GeckoTerminal | Work. GeckoTerminal sometimes refuses requests from shared cloud addresses; the scan goes on without it |
 | Scanner, rating, predictions | 190 tokens per scan; 31 predictions settled with real prices |
-| Telegram | The bot `@ReportIntelbot` answers under its token, its commands are registered, it polls for messages |
+| Telegram | A real person started `@ReportIntelbot`, accepted the risks and activated a key. Trading from the chat needs the dashboard, so it was not tried |
 | Two RPC endpoints | `publicnode.com` refuses two requests; they go to the second endpoint |
 | Empty trading wallet | The purchase is refused with the reason |
 
