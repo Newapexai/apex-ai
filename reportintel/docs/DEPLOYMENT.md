@@ -13,6 +13,14 @@
 
 ## First start
 
+On a fresh Ubuntu or Debian server, as root, one line does everything below up to the check. Running it again updates the program.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Newapexai/apex-ai/claude/jolly-fermat-o2501g/reportintel/deploy/install.sh -o install.sh && bash install.sh
+```
+
+By hand, with Docker already installed:
+
 ```bash
 python3 scripts/setup.py
 ```
