@@ -45,6 +45,15 @@ def in_trade() -> bool:
     return _lane.get() == TRADE
 
 
+def _until_free(headers: httpx.Headers) -> float:
+    """Seconds until the provider accepts requests again: from Retry-After, or from the end of the window as Jupiter sends it. At most ten."""
+    after, reset = headers.get("retry-after", ""), headers.get("x-ratelimit-reset", "")
+    wait = float(after) if after.isdigit() else 0.0
+    if reset.isdigit() and int(reset) > 1_000_000_000:
+        wait = max(wait, int(reset) - time.time() + 0.2)
+    return min(max(wait, 1.0), 10.0)
+
+
 class ProviderClient:
     def __init__(
         self,
@@ -76,18 +85,19 @@ class ProviderClient:
             if wait >= 0:
                 return
 
-    async def _note(self, ok: bool, ms: float, error: str = "") -> None:
+    async def _note(self, ok: bool, ms: float, error: str = "", trouble: bool = True) -> None:
+        """A rate limit is no outage: it must not pause the provider for everybody, or a busy minute would hold up a stop-loss."""
         k = f"p:{self.name}:stats"
         p = redis().pipeline(transaction=False)
         p.hincrby(k, "ok" if ok else "failed", 1)
         p.hset(k, mapping={"last_ok" if ok else "last_failure": int(time.time()), "ms" if ok else "error": round(ms) if ok else error[:200]})
         if ok:
             p.delete(f"p:{self.name}:row")
-        else:
+        elif trouble:
             p.incr(f"p:{self.name}:row")
             p.expire(f"p:{self.name}:row", 300)
         row = (await p.execute())[-2 if not ok else -1]
-        if not ok and row >= OPEN_AFTER:
+        if not ok and trouble and row >= OPEN_AFTER:
             await redis().set(f"p:{self.name}:open", 1, ex=OPEN_FOR_S)
 
     async def request(self, method: str, path: str, *, params: dict[str, Any] | None = None, body: Any = None, tries: int = 3) -> Any:
@@ -105,11 +115,11 @@ class ProviderClient:
                 if r.status_code not in (408, 425, 429) and r.status_code < 500:
                     # The service works, it just refuses this request. That says nothing about its health.
                     raise Unavailable(f"{self.name} refused the request ({error}).")
-                after = r.headers.get("retry-after", "")
-                pause = max(pause, min(int(after), 10)) if after.isdigit() else pause
+                if r.status_code == 429:
+                    pause = max(pause, _until_free(r.headers))
             except (httpx.HTTPError, ValueError) as e:
                 error = type(e).__name__
-            await self._note(False, 0, error)
+            await self._note(False, 0, error, trouble=error != "HTTP 429")
             if attempt < tries - 1:
                 await asyncio.sleep(pause)
         raise Unavailable(f"{self.name} does not answer ({error}).")

@@ -1,4 +1,5 @@
 import asyncio
+import time
 
 import httpx
 import pytest
@@ -36,6 +37,17 @@ async def test_retry_then_success_then_pause(monkeypatch):
         await broken.get("/")
     states = {h["name"]: h for h in await health()}
     assert states["broken"]["paused"] and not states["x"]["paused"]
+
+
+async def test_a_rate_limit_waits_and_pauses_nobody(monkeypatch):
+    waited = []
+    async def sleep(s): waited.append(s)
+    monkeypatch.setattr("reportintel.providers.http.asyncio.sleep", sleep)
+    c = client(lambda r: httpx.Response(429, headers={"x-ratelimit-reset": str(int(time.time()) + 4)}), "limited")
+    for _ in range(4):
+        with pytest.raises(Unavailable, match="429"):
+            await c.get("/x")
+    assert max(waited) > 2.5 and not next(h for h in await health() if h["name"] == "limited")["paused"]
 
 
 async def test_rpc_falls_back_to_the_next_node():
@@ -170,3 +182,18 @@ async def test_narratives(world, engine):
     async with session() as s:
         words = {w["word"]: w["tokens"] for w in await service.narratives(s)}
     assert words == {"space": 4, "cat": 4}
+
+
+def test_a_new_token_is_a_high_risk_and_none_is_without_risk():
+    from datetime import timedelta
+
+    from reportintel.clock import now
+    from reportintel.providers.models import TokenMarket
+    fine = [safety.Check(id=i, label=i, status="ok", detail="") for i in safety.ESSENTIAL]
+    def rate(**age):
+        m = TokenMarket(mint="x", price=1, liquidity=500_000, market_cap=2_000_000, traders_1h=500, dev_pct=0, **age)
+        return safety.summarise(fine + safety.market_checks(m))
+    young, day, old = (rate(pool_created_at=now() - timedelta(minutes=x)) for x in (19, 600, 90_000))
+    unknown = rate()
+    assert young.level == "high" and "19 minutes" in next(c.detail for c in young.checks if c.id == "age")
+    assert old.risk == safety.LOWEST == 10 < day.risk < young.risk and unknown.unknown == 1

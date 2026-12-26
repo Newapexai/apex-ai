@@ -9,10 +9,10 @@ import { Button, Card, Change, CoinLink, Load, NumberField, Risk, Score, Table }
 
 export function TokenTable({ rows, by }: { rows: Row[]; by?: "age" }) {
   return (
-    <Table min={920} head={["Token", "AI score", "Risk", "Price", "1 h", "24 h", "Market cap", "Liquidity", "Volume 1 h", "Holders", "Age"]}>
+    <Table min={920} head={["Token", "AI score", "Risk", "Price", "1 h", "24 h", "Market cap", "Liquidity", "Vol. 1 h", "Holders", "Age"]}>
       {rows.map((t) => (
         <tr key={t.mint} className="hover:bg-raised/60">
-          <td><span className="flex items-center gap-2"><CoinLink {...t} />{t.promoted && <span className="rounded border border-line px-1.5 text-[11px] text-warn" title="Somebody paid to promote this token">paid promotion</span>}</span></td>
+          <td><span className="flex max-w-44 flex-wrap items-center gap-x-2 gap-y-1"><CoinLink {...t} />{t.promoted && <span className="ml-10 rounded border border-line px-1.5 text-[11px] whitespace-nowrap text-warn" title="Somebody paid to promote this token">paid promotion</span>}</span></td>
           <td><Score x={t.score} /></td><td><Risk risk={t.risk} level={t.level} /></td><td className="num">{price(t.price)}</td><td><Change x={t.change_1h} /></td><td><Change x={t.change_24h} /></td>
           <td>{usd(t.market_cap)}</td><td>{usd(t.liquidity)}</td><td>{usd(t.volume_1h)}</td><td>{count(t.holders)}</td><td className={by === "age" ? "font-medium" : ""}>{age(t.pool_created_at)}</td>
         </tr>

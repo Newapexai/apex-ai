@@ -105,7 +105,7 @@ class SolanaRpc:
 
     async def transaction(self, signature: str) -> dict[str, Any] | None:
         return await self.call(
-            "getTransaction", signature, {"encoding": "jsonParsed", "commitment": "confirmed", "maxSupportedTransactionVersion": 0}
+            "getTransaction", signature, {"encoding": "jsonParsed", "commitment": "confirmed", "maxSupportedTransactionVersion": 1}
         )
 
     async def signatures(self, address: str, limit: int = 25) -> list[dict[str, Any]]:

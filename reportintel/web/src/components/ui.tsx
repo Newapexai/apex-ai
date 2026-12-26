@@ -73,7 +73,7 @@ export function Change({ x, digits }: { x: number | null | undefined; digits?: n
 
 export function Score({ x }: { x: number | null }) {
   if (x == null) return <span className="text-faint" title="Not analysed yet">{NONE}</span>;
-  return <span className="inline-flex items-center gap-2"><span className="num w-7 text-right font-semibold">{x.toFixed(0)}</span><span aria-hidden className="h-1 w-12 overflow-hidden rounded-full bg-line"><span className="block h-full rounded-full bg-accent" style={{ width: `${x}%` }} /></span></span>;
+  return <span className="inline-flex items-center gap-2"><span className="num w-7 text-right font-semibold">{x.toFixed(0)}</span><span aria-hidden className="h-1 w-8 overflow-hidden rounded-full bg-line"><span className="block h-full rounded-full bg-accent" style={{ width: `${x}%` }} /></span></span>;
 }
 
 export function Risk({ risk, level }: { risk: number | null; level: string | null }) {
@@ -88,7 +88,7 @@ export function Coin({ symbol, mint, name, big }: { symbol: string; mint: string
   return (
     <span className="inline-flex min-w-0 items-center gap-2.5">
       <span aria-hidden className={`grid shrink-0 place-items-center rounded-full font-semibold text-white ${big ? "size-11 text-base" : "size-7 text-[11px]"}`} style={{ background: `oklch(0.42 0.07 ${hue})` }}>{[...symbol.replace(/^\$/, "")].slice(0, 2).join("").toUpperCase()}</span>
-      <span className="min-w-0"><span className="block truncate font-medium">{symbol}</span>{name && <span className="block max-w-44 truncate text-[12px] text-faint">{name}</span>}</span>
+      <span className="min-w-0"><span className="block truncate font-medium">{symbol}</span>{name && <span className="block max-w-36 truncate text-[12px] text-faint">{name}</span>}</span>
     </span>
   );
 }
@@ -108,8 +108,8 @@ export function Table({ head, children, min = 640 }: { head: ReactNode[]; childr
   return (
     <div className="-mx-4 overflow-x-auto px-4 sm:-mx-5 sm:px-5">
       <table className="w-full border-collapse text-left" style={{ minWidth: min }}>
-        <thead><tr className="text-[12.5px] text-faint">{head.map((h, i) => <th key={i} scope="col" className={`border-b border-line py-2 pr-4 font-medium last:pr-0 ${i ? "text-right" : ""}`}>{h}</th>)}</tr></thead>
-        <tbody className="[&>tr+tr]:border-t [&>tr+tr]:border-line/60 [&_td:last-child]:pr-0 [&_td:not(:first-child)]:text-right [&_td]:py-2.5 [&_td]:pr-4">{children}</tbody>
+        <thead><tr className="text-[12.5px] text-faint">{head.map((h, i) => <th key={i} scope="col" className={`border-b border-line py-2 pr-3 font-medium last:pr-0 ${i ? "text-right" : ""}`}>{h}</th>)}</tr></thead>
+        <tbody className="[&>tr+tr]:border-t [&>tr+tr]:border-line/60 [&_td:last-child]:pr-0 [&_td:not(:first-child)]:text-right [&_td]:py-2.5 [&_td]:pr-3">{children}</tbody>
       </table>
     </div>
   );

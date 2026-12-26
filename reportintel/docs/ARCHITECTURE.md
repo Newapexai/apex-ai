@@ -40,8 +40,8 @@ Value and profit of an open position use the market price. The amount of a sale 
 
 ## Safety rating
 
-Checks of mint and freeze authority, token extensions, a real sell quote, liquidity, age, holders, organic volume and known creators. Rules:
-an essential check that could not be done means high risk and no automatic purchase; a single serious finding cannot be balanced by passed checks.
+Checks of mint and freeze authority, token extensions, a real sell quote, liquidity, age, holders, organic volume and known bad wallets. Rules:
+an essential check that could not be done means high risk and no automatic purchase; a single serious finding (among them: traded for less than an hour) cannot be balanced by passed checks; no token is rated below 10.
 The rating finds known patterns. It cannot see intentions, and a token that passes can still lose everything.
 
 ## Predictions
@@ -58,7 +58,7 @@ included. Texts can be written by a local model through Ollama (`RI_LLM_URL`); i
 | Source | Use | Limit |
 |---|---|---|
 | Solana RPC | mint accounts, holders, balances, simulation, sending, confirmation | depends on the endpoint |
-| Jupiter | swaps, quotes, prices, new and trending tokens | 0.5 requests/s without a key, 1/s with a free one |
+| Jupiter | swaps, quotes, prices, new and trending tokens | 5 requests in 10 s without a key, 10 with a free one |
 | DexScreener | prices, volume, pools, paid promotion | 300/min |
 | GeckoTerminal | pools, candles | 30/min |
 | Birdeye | optional extra | depends on the key |

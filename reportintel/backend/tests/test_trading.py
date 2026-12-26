@@ -348,3 +348,14 @@ async def test_signer_backup_and_wrong_master_key(tmp_path):
     with pytest.raises(RuntimeError, match="Restore the backup first"):               # an empty server must not replace the backup
         Signer("m" * 40, str(tmp_path / "new.db"), None, backup_dir=str(tmp_path / "copies"))
     assert copy.read_bytes() == good
+
+
+async def test_the_signers_own_rpc_survives_a_rate_limit(monkeypatch):
+    import httpx
+
+    from reportintel.signer.service import OwnRpc
+    answers = iter([httpx.Response(429), httpx.Response(200, json={"result": {"value": 7}})])
+    rpc = OwnRpc(["https://rpc.test/"], httpx.MockTransport(lambda r: next(answers)))
+    async def sleep(_): return None
+    monkeypatch.setattr("reportintel.providers.http.asyncio.sleep", sleep)
+    assert await rpc.balance("x") == 7

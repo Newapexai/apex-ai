@@ -137,6 +137,8 @@ async def subscriptions() -> int:
 
 async def deliver(tg: Telegram) -> int:
     n = 0
+    if not settings().telegram_token:
+        return n  # nothing can be sent yet; the messages wait
     for note, chat in await notifications.pending():
         try:
             await tg.send(chat, note.text, note.buttons)

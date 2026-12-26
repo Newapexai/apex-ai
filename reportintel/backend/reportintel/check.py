@@ -136,8 +136,8 @@ async def run() -> int:
 
     async def fill() -> str:
         """Reads a real swap of somebody and finds an address with enough SOL for the simulation."""
-        read = 0
-        for row in [x for x in await hub.rpc.signatures(JUPITER, 40) if not x.get("err")][:12]:
+        read, holders_ = 0, state.setdefault("holders", [])
+        for row in [x for x in await hub.rpc.signatures(JUPITER, 40) if not x.get("err")][:15]:
             tx = await hub.rpc.transaction(row["signature"])
             if not tx:
                 continue
@@ -146,28 +146,35 @@ async def run() -> int:
             read_fill(tx, who, USDC)
             read += 1
             account = await hub.rpc.account(who)
-            if account and account["owner"] == "1" * 32 and account["lamports"] > SOL // 2:
-                state["who"] = who
-                return f"{read} real swaps read"
+            if not account or account["owner"] != "1" * 32 or account["lamports"] < SOL // 20:
+                continue
+            state.setdefault("who", who)
+            for b in tx["meta"].get("postTokenBalances") or []:
+                if b.get("owner") == who and b["mint"] not in (WSOL, USDC) and int(b["uiTokenAmount"]["amount"]) > 1000:
+                    holders_.append((who, b["mint"]))
+            if len(holders_) >= 3:
+                break
+        if "who" in state:
+            return f"{read} real swaps read"
         raise ValueError(f"{read} swaps read, but no address with enough SOL among them")
 
     def swap(side: str, mint_: str) -> Callable[[], Awaitable[str]]:
         async def job() -> str:
             if "who" not in state:
                 raise Missing("no address for the simulation")
-            t, amount = preset("balanced"), SOL // 100
+            t, who, mint, amount = preset("balanced"), state["who"], mint_, SOL // 100
             if side == "sell":
-                held = [a for a in await hub.rpc.token_accounts(state["who"]) if a["mint"] in (USDC, BONK) and a["raw"] > 10**5]
-                if not held:
-                    raise Missing("the address holds no known token")
-                mint, amount = held[0]["mint"], held[0]["raw"]
-            else:
-                mint = mint_
-            p = await core.engine.prepare(side, mint, amount, t, state["who"], None)
+                for who, mint in state["holders"]:
+                    amount = max((a["raw"] for a in await hub.rpc.token_accounts(who) if a["mint"] == mint), default=0)
+                    if amount > 1000:
+                        break
+                else:
+                    raise Missing("found nobody who holds a token now; run it again")
+            p = await core.engine.prepare(side, mint, amount, t, who, None, close=side == "sell")
             plan: SwapPlan = p.plan
-            _, fee = inspect(p.tx, state["who"], side, amount, plan.min_out, int(t.max_slippage_bps))
+            _, fee = inspect(p.tx, who, side, amount, plan.min_out, int(t.max_slippage_bps))
             own = Signer("x" * 32, ":memory:", OwnRpc(s.rpc_list))
-            await own._simulate(p.tx, state["who"], side, mint, p.token_program, amount, plan.min_out, int(t.max_slippage_bps), fee)
+            await own._simulate(p.tx, who, side, mint, p.token_program, amount, plan.min_out, int(t.max_slippage_bps), fee)
             return f"built, accepted by the signer's rules and simulated on mainnet; route {' + '.join(plan.route)}, priority fee {fee} lamports"
 
         return job

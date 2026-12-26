@@ -138,6 +138,20 @@ def market_checks(m: TokenMarket) -> list[Check]:
                 detail=f"${liq:,.0f} in the pool" + (f", {ratio:.1%} of the market capitalisation." if ratio else "."),
             )
         )
+    if m.pool_created_at is None:
+        out.append(Check(id="age", label="Age", status="unknown", detail="It is not known since when this token has been traded."))
+    else:
+        minutes = max(0.0, (now() - m.pool_created_at).total_seconds() / 60)
+        text = f"{minutes:.0f} minutes" if minutes < 120 else f"{minutes / 60:.0f} hours" if minutes < 2880 else f"{minutes / 1440:.0f} days"
+        young = "danger" if minutes < 60 else "warn" if minutes < 1440 else "ok"
+        out.append(
+            Check(
+                id="age",
+                label="Age",
+                status=young,
+                detail=f"Traded for {text}." + ("" if young == "ok" else " There is hardly any history to judge it by."),
+            )
+        )
     if m.liquidity_change_1h is not None and m.liquidity_change_1h < -20:
         out.append(
             Check(
@@ -249,6 +263,7 @@ async def sell_check(hub: Hub, m: TokenMarket) -> Check:
     return Check(id="sell", label=label, status="warn" if share < 0.9 else "ok", detail=f"A small sale would bring {share:.0%} of the market price.")
 
 
+LOWEST = 10  # a token that passes every check can still lose everything
 _POINTS: dict[str, int] = {"ok": 0, "unknown": 6, "warn": 14, "danger": 32}
 
 
@@ -263,7 +278,7 @@ def unproven(checks: list[Check]) -> list[str]:
 
 def summarise(checks: list[Check], top10: float | None = None) -> Safety:
     blockers = [c.detail for c in checks if c.critical and c.status == "danger"]
-    risk = min(100, sum(_POINTS[c.status] for c in checks))
+    risk = min(100, max(LOWEST, sum(_POINTS[c.status] for c in checks)))
     if any(c.status == "danger" for c in checks):
         risk = max(risk, 50)  # one serious finding outweighs any number of passed checks
     if unproven(checks):
