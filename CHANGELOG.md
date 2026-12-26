@@ -1,0 +1,62 @@
+# Changelog
+
+## 1.1.0
+
+### Independent iPhone app
+- A second edition that needs no PC: all engines run on the phone, checked against the results of the Python version.
+- Live crypto, meme coins, sentiment and two news feeds where the host allows outside connections. Otherwise real saved data, marked with its date on every page.
+- Paper account, watchlists, alerts, forecasts, backtests and questions are kept on the phone, with backup and restore as text.
+- On claude.ai a second, private copy brings the account back when the phone deleted its browser data.
+- An hourly job on GitHub renews the saved data and publishes the app on GitHub Pages.
+- `scripts/phone_data.py` collects the public data, `scripts/phone_rules.py` writes the shared rules, `npm run build:phone` builds the app.
+
+## 1.0.0 (in development)
+
+### Backend
+- Data layer: rate-limited provider clients with circuit breakers, cache with fallback chains, provenance on every value.
+- Providers: Binance, Coinbase, Kraken, CoinGecko, CoinPaprika, CoinCap, DexScreener, GeckoTerminal, Yahoo Finance, Stooq, Alpha Vantage, alternative.me, RSS feeds, GDELT.
+- Engines: indicators and risk measures, market scanner, news, meme-coin risk, paper trading, backtesting.
+- AI: numbered evidence, rule-based readings, optional local model through Ollama, check of every number in the model's text.
+- Forecast lab: append-only record with a hash chain, scoring against a rule-based baseline and a no-change reference.
+- Alerts with web push, pairing of devices, protection against DNS rebinding and cross-site requests.
+- HTTP API, live events, background jobs, backup and export.
+- Simulator that stands in for every provider, for tests and for trying the app offline. Its data is always marked.
+
+### Interface
+- Twelve pages for the desktop with a side menu, analyst panel and activity bar; a separate layout with bottom navigation for the iPhone.
+- Installable app with offline view of the last values, and notifications.
+- Every value shows its source and age. Facts, calculations, interpretations and unknowns are marked differently.
+
+### Access
+- A second, encrypted entrance for paired devices (port 8788) beside the one for this PC (port 8787).
+- The app makes and renews its own certificate. The authority is limited to this PC and home-network addresses.
+- Pairing with a code or by scanning it; removing a device ends its access at once.
+
+### Delivery
+- `setup.bat`, `start.bat`, `start-iphone.bat`, and shell versions. A second start opens the running app.
+- `scripts/check_providers.py` tests every data source with the app's own parsers.
+- `python -m apex.testing.demo` fills the simulated database with five weeks of example use.
+
+### Fixed during testing
+- The tamper check reported unchanged forecasts, because SQLite returned 0 as 0.0.
+- Simulated stock orders never filled, because the trading calendar ignored the simulated clock.
+- The win rate was shown as 1% instead of 80%.
+- Many open tabs used up all browser connections.
+- A removed device kept its live stream until it closed the page.
+- Opening the certificate link in the installed app replaced the stored start page.
+- The setup script overlooked programs that crash, because Windows reports those with a negative number.
+- Enter in the search was lost when the first answer took longer than a moment.
+
+### Changed after the first run with real data
+- Stock tables come from Yahoo Finance alone and cover 100 companies. Nasdaq and the CNBC feed are gone, because they refuse programs.
+- The analyst compared today's move with yesterday's market and called a market-wide fall "specific to this asset". It now compares the same period.
+- The volatility index showed 0.00% after a holiday, although its change was not known. It now shows a dash.
+- The scanner dropped every remaining stock after one refusal by a source. It now waits and carries on, and the first scan shows the coins early.
+- Coins that Binance does not list get their history from Coinbase or Kraken, after a check of the price.
+- Frozen prices of delisted pairs are ignored, and new stablecoins are no longer scanned.
+- Pages that found a source busy load again by themselves. One missing asset no longer empties the correlation table.
+- While the exchange is closed, stock prices are not requested again and again.
+- Today's bar was missing from charts for up to half an hour after a restart.
+- Meme coins: repeated signals pushed the price columns off the screen.
+- News opens with market stories; everything else is under "All stories".
+- Search finds US stocks outside the table.

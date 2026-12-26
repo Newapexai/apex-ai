@@ -1,0 +1,263 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo/standard.css';
+
+@theme inline {
+  --color-*: initial;
+  --color-ground: var(--ground);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-faint: var(--faint);
+  --color-brass: var(--brass);
+  --color-brass-deep: var(--brass-deep);
+  --color-on-brass: #1b1508;
+  --color-up: var(--up);
+  --color-down: var(--down);
+  --color-warn: #e0a13c;
+  --color-bad: #ec7468;
+  --color-transparent: transparent;
+  --font-sans: 'Archivo Variable', system-ui, sans-serif;
+  --text-*: initial;
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1.35;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.5;
+  --text-md: 0.9375rem;
+  --text-md--line-height: 1.5;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.35;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.25;
+  --text-2xl: 1.875rem;
+  --text-2xl--line-height: 1.1;
+  --radius-*: initial;
+  --radius-sm: 3px;
+  --radius-md: 5px;
+  --radius-lg: 8px;
+  --radius-full: 999px;
+  --breakpoint-*: initial;
+  --breakpoint-sm: 34rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 84rem;
+}
+
+:root {
+  color-scheme: dark;
+  --ground: #141517;
+  --panel: #1b1c1f;
+  --raised: #242629;
+  --hover: #2a2c30;
+  --line: #2b2d31;
+  --edge: #44474d;
+  --ink: #edeae4;
+  --soft: #b3b0a9;
+  --faint: #928f89;
+  --brass: #d8ab63;
+  --brass-deep: #3a3020;
+  --up: #45b986;
+  --down: #e8716a;
+  --row: 2rem;
+  --pad: 0.75rem;
+  --nav: 3.25rem;
+}
+:root[data-tone='graphite'] {
+  --ground: #1d1f23;
+  --panel: #25272c;
+  --raised: #2f3237;
+  --hover: #35383e;
+  --line: #373a40;
+  --edge: #555960;
+  --soft: #bdbab4;
+  --faint: #a09d97;
+}
+:root[data-tone='black'] {
+  --ground: #000;
+  --panel: #0c0d0e;
+  --raised: #191a1c;
+  --hover: #1f2123;
+  --line: #242629;
+}
+:root[data-direction='blue-orange'] {
+  --up: #5b9ff0;
+  --down: #e98a3f;
+}
+:root[data-direction='red-green'] {
+  --up: #e8716a;
+  --down: #45b986;
+}
+:root[data-density='comfortable'] {
+  --row: 2.6rem;
+  --pad: 1rem;
+}
+
+@layer base {
+  html {
+    background: var(--ground);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums lining-nums;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: 620;
+    text-wrap: balance;
+  }
+  button,
+  [role='button'],
+  summary,
+  select {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  a,
+  button,
+  label,
+  summary {
+    -webkit-tap-highlight-color: transparent;
+  }
+  :focus-visible {
+    outline: 2px solid var(--brass);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--edge) transparent;
+  }
+  ::selection {
+    background: var(--brass);
+    color: #1b1508;
+  }
+  dialog {
+    color: inherit;
+  }
+  /* iOS zooms into inputs smaller than 16px */
+  @media (pointer: coarse) {
+    input,
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+  :root[data-motion='off'] * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@layer components {
+  /* Narrow width for dense numbers, wide for names of places. One family does both. */
+  .dense {
+    font-stretch: 88%;
+  }
+  .wide {
+    font-stretch: 112%;
+  }
+  .field {
+    width: 100%;
+    min-height: 2.125rem;
+    padding: 0.3rem 0.6rem;
+    border: 1px solid var(--edge);
+    border-radius: var(--radius-md);
+    background: var(--ground);
+    color: var(--ink);
+    font-size: var(--text-sm);
+  }
+  .field::placeholder {
+    color: var(--faint);
+  }
+  .field[aria-invalid='true'] {
+    border-color: #ec7468;
+  }
+  select.field {
+    appearance: none;
+    padding-right: 1.75rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23b3b0a9' stroke-width='1.5'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.65rem center;
+  }
+  @media (pointer: coarse) {
+    .field {
+      min-height: 2.75rem;
+    }
+  }
+  .cell-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .scroll-fade {
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  }
+  .pulse {
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  .skeleton {
+    background: var(--raised);
+    border-radius: 3px;
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  .flash-up {
+    animation: flash-up 0.9s ease-out;
+  }
+  .flash-down {
+    animation: flash-down 0.9s ease-out;
+  }
+  .sheet[open] {
+    animation: sheet 0.18s ease-out;
+  }
+  .sheet::backdrop {
+    background: rgb(0 0 0 / 0.6);
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes flash-up {
+  from {
+    background: color-mix(in srgb, var(--up) 28%, transparent);
+  }
+}
+@keyframes flash-down {
+  from {
+    background: color-mix(in srgb, var(--down) 28%, transparent);
+  }
+}
+@keyframes sheet {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}

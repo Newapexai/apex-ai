@@ -1,0 +1,68 @@
+# Builds the iPhone app with fresh market data and puts it on GitHub Pages.
+# No keys are needed, nothing personal is used, and no real trade can be made.
+name: iPhone app
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '23 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: site
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: pip install -r backend/requirements.txt
+      - run: npm ci
+        working-directory: frontend
+      # What a source does not deliver this time comes from the last collection, with its old date.
+      - uses: actions/cache@v6
+        with:
+          path: previous
+          key: market-data-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: market-data-
+      - name: First collection, only when there is no later one
+        run: |
+          if [ ! -f previous/tables.json ]; then
+            git fetch --depth 1 origin first-data
+            mkdir -p previous && git archive FETCH_HEAD | tar -x -C previous
+          fi
+      - name: Collect market data
+        run: scripts/collect.sh previous frontend/phone/data
+      - run: npm test
+        working-directory: frontend
+      - run: npm run build:phone
+        working-directory: frontend
+      - name: Keep the data for the next run
+        run: rm -rf previous && cp -r frontend/phone/data previous
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: frontend/dist-phone
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.page.outputs.page_url }}
+    steps:
+      - id: page
+        uses: actions/deploy-pages@v5

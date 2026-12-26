@@ -1,0 +1,14 @@
+{
+  "name": "apex-ai-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test --project=desktop --project=iphone",
+    "test:phone": "playwright test -c phone.config.ts",
+    "screenshots": "playwright test --project=screenshots"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.11.0",
+    "@playwright/test": "1.63.0"
+  }
+}
