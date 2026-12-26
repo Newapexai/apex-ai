@@ -68,6 +68,10 @@ async def run() -> int:
             raise ValueError("known mint accounts could not be read")
         return "mint accounts readable"
 
+    async def accounts() -> str:
+        """Without this request nobody can sell a whole position or withdraw a token."""
+        return f"{len(await hub.rpc.token_accounts('9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM'))} token accounts of a known wallet"
+
     async def holders() -> str:
         return f"{len(await hub.rpc.largest_accounts(BONK))} largest holders"
 
@@ -182,7 +186,8 @@ async def run() -> int:
     print("Real requests to every service. Nothing is signed, sent or paid.\n")
     await step("Solana RPC", rpc)
     await step("Solana RPC: mint accounts", mint)
-    await step("Solana RPC: holders", holders)
+    await step("Solana RPC: tokens of a wallet", accounts)
+    await step("Solana RPC: holders (optional)", holders)
     await step("Jupiter: new tokens", recent)
     await step("Jupiter: trending tokens", trending)
     await step("Jupiter: prices", prices)

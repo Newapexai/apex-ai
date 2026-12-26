@@ -14,6 +14,8 @@ As of 26 December 2026.
 | Sale | The same for one real holding, whole balance: works |
 | DexScreener, GeckoTerminal | Work. GeckoTerminal sometimes refuses requests from shared cloud addresses; the scan goes on without it |
 | Scanner, rating, predictions | 190 tokens per scan; 31 predictions settled with real prices |
+| Telegram | The bot `@ReportIntelbot` answers under its token, its commands are registered, it polls for messages |
+| Two RPC endpoints | `publicnode.com` refuses two requests; they go to the second endpoint |
 | Empty trading wallet | The purchase is refused with the reason |
 
 What the live run changed: Solana's transaction version 1 can be read; Jupiter's window is respected and a rate limit no longer pauses a provider; age counts
@@ -23,14 +25,13 @@ in the rating; no token is rated below 10.
 
 - **A real trade with real money**: signing, sending, confirmation, booking, exits, withdrawal. Needs a funded wallet. Do it first with 0.05 SOL
   ([docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), "First start", step 3).
-- **Telegram**: needs your bot token.
 - **Phantom**: the browser test uses an imitated Phantom that signs for real. The extension and the phone app were not tried.
 - **Stripe**: needs your account. Try it in test mode.
 - **Birdeye** and text by Ollama: optional.
 
 ## Tests
 
-- `pytest`: 78 tests.
+- `pytest`: 79 tests.
 - Browser test: 17 steps, from the first message to a withdrawal.
 - `deploy/test.sh`: the same against the built images behind https, then a restore of all data on an empty server.
 - `pip-audit`, `npm audit`: no known vulnerabilities. Repeated weekly by the workflow.

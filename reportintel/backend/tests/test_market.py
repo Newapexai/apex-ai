@@ -197,3 +197,20 @@ def test_a_new_token_is_a_high_risk_and_none_is_without_risk():
     unknown = rate()
     assert young.level == "high" and "19 minutes" in next(c.detail for c in young.checks if c.id == "age")
     assert old.risk == safety.LOWEST == 10 < day.risk < young.risk and unknown.unknown == 1
+
+
+async def test_a_method_one_endpoint_does_not_offer_goes_to_the_next():
+    asked = []
+    def handler(r):
+        asked.append(r.url.host)
+        blocked = {"error": {"code": -32602, "message": "Request blocked"}}                 # publicnode's answer, word for word
+        return httpx.Response(200, json=blocked if r.url.host == "a.test" else {"result": {"value": []}})
+    rpc = SolanaRpc(["https://a.test/", "https://b.test/"], httpx.MockTransport(handler))
+    assert await rpc.token_accounts("x") == []
+    first = len(asked)
+    await rpc.token_accounts("x")
+    assert "a.test" in asked[:first] and "a.test" not in asked[first:]                      # not asked again for a while
+    alone = SolanaRpc(["https://a.test/"], httpx.MockTransport(handler))
+    for _ in range(2):
+        with pytest.raises(Unavailable, match="does not offer"):
+            await alone.token_accounts("x")

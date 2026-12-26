@@ -1,5 +1,6 @@
 """Solana JSON-RPC over several endpoints. The next one is asked when one fails; an answer with an error is an answer."""
 
+import time
 from typing import Any
 
 from ..errors import AppError, Unavailable
@@ -14,16 +15,27 @@ class RpcError(AppError):
 
 # Codes that describe the state of one node, not of the request: behind, unhealthy, rate limited.
 _NODE_TROUBLE = {-32004, -32005, -32014, -32016, 429, -32429}
+CLOSED_FOR_S = 1800
+
+
+def _not_offered(e: RpcError) -> bool:
+    """Free endpoints switch off expensive methods, some with the code for wrong parameters. Another endpoint may offer them."""
+    text = e.message.lower()
+    return e.code == -32601 or any(x in text for x in ("request blocked", "method not", "not available", "not supported on", "upgrade your plan"))
 
 
 class SolanaRpc:
     def __init__(self, urls: list[str], transport: Any = None, per_second: float = 8):
         # The full address is passed with every call: as a base address, httpx would put a slash behind an "?api-key=".
+        self.closed: dict[tuple[str, str], float] = {}  # which endpoint does not offer which method
         self.clients = [(ProviderClient(f"solana-rpc-{i + 1}", "", per_second, transport=transport, timeout=20), u) for i, u in enumerate(urls)]
 
     async def call(self, method: str, *params: Any) -> Any:
         last: Exception = Unavailable("No Solana RPC endpoint is configured.")
         for c, url in self.clients:
+            if self.closed.get((c.name, method), 0) > time.monotonic():
+                last = Unavailable(f"{c.name} does not offer {method}.") if isinstance(last, Unavailable) else last
+                continue
             try:
                 data = await c.request("POST", url, body={"jsonrpc": "2.0", "id": 1, "method": method, "params": list(params)}, tries=2)
             except Unavailable as e:
@@ -31,6 +43,10 @@ class SolanaRpc:
                 continue
             if data.get("error"):
                 last = RpcError(data["error"])
+                if _not_offered(last):
+                    self.closed[c.name, method] = time.monotonic() + CLOSED_FOR_S
+                    last = Unavailable(f"{c.name} does not offer {method}.")
+                    continue
                 if last.code in _NODE_TROUBLE:
                     continue
                 raise last

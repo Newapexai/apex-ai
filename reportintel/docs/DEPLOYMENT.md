@@ -7,16 +7,18 @@
 | Server | Linux with Docker, 2 CPUs, 4 GB memory, 40 GB disk. Ports 80 and 443 open, nothing else but SSH |
 | Domain | An A record to the server. Caddy gets the certificate by itself |
 | Telegram | A bot from @BotFather: token and name. Your own numeric id |
-| Solana RPC | An endpoint of your own (Helius, Triton, QuickNode and others have free tiers). The public one refuses too many requests for trading |
+| Solana RPC | An endpoint of your own (Helius, Triton, QuickNode and others have free tiers). Free public ones refuse single requests: `publicnode.com` does not list the tokens of a wallet, and Solana's own one limits the list of holders. The script therefore always adds a second address; a refused request goes to the next one |
 | Jupiter | A free key from portal.jup.ag |
 | Stripe | Optional. Crypto services need Stripe's approval. Without it you hand out activation keys |
 
 ## First start
 
 ```bash
-python3 scripts/setup.py --domain app.example.com
-nano .env
+python3 scripts/setup.py
 ```
+
+It asks for the domain, the bot token, your Telegram id, the RPC address, the Jupiter key and the Stripe keys, and checks the token with Telegram. To change
+something later, edit `.env` and run `docker compose up -d`. Never change the secrets it created.
 
 **Copy `RI_SIGNER_MASTER_KEY` from `.env.signer` to a safe place offline now.** Without it a backup of the trading wallets is worthless.
 

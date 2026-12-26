@@ -343,7 +343,11 @@ class Bot:
         phantom = f"https://phantom.app/ul/browse/{quote(url, safe='')}?ref={quote(settings().public_url, safe='')}"
         buttons = [[("🖥 Open in the browser", url)], [("👻 Open in the Phantom app", phantom)], ui.HOME] if url.startswith("https://") else [ui.HOME]
         text = "🖥 <b>Your dashboard</b>\n\nThe link works once and for five minutes. Do not share it.\nOn a phone, choose Phantom when you want to connect a wallet or sign."
-        return text if url.startswith("https://") else f"{text}\n\n<code>{url}</code>", buttons
+        if not url.startswith("https://"):
+            text += f"\n\n<code>{url}</code>"
+            if "//localhost" in url or "//127.0.0.1" in url:
+                text += "\n\n⚠️ The bot runs without a public address. This link opens only on the computer it runs on."
+        return text, buttons
 
     async def on_wallet(self, c: Customer, chat: int, arg: str) -> ui.Screen:
         async with session() as s:

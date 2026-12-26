@@ -51,6 +51,7 @@ class PlainClient(ProviderClient):
 
 class OwnRpc(SolanaRpc):
     def __init__(self, urls: list[str], transport: Any = None):
+        self.closed = {}
         self.clients = [(PlainClient(f"rpc-{i}", "", 100, transport=transport, timeout=20), u) for i, u in enumerate(urls)]
 
 

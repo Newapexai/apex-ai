@@ -16,8 +16,7 @@ project in this repository and can be moved to another repository as it is.
 You need a server with Docker, a domain that points to it, a bot token from [@BotFather](https://t.me/BotFather), and a Solana RPC endpoint.
 
 ```bash
-python3 scripts/setup.py --domain app.example.com    # writes .env and .env.signer with random secrets
-nano .env                                            # Telegram, RPC, Jupiter key, Stripe
+python3 scripts/setup.py                             # asks for the values, checks them, writes .env and .env.signer with random secrets
 docker compose up -d --build
 docker compose exec api python -m reportintel check  # asks every outside service real questions
 ```
