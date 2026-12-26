@@ -16,7 +16,7 @@ from .. import audit
 from ..cache import rate_limit
 from ..clock import now
 from ..config import settings
-from ..errors import AppError, Unavailable
+from ..errors import AppError, NotAllowed, Unavailable
 from ..models import ActivationKey, Customer, Payment, Plan, PromoCode, WebhookEvent
 from . import service
 
@@ -62,6 +62,8 @@ async def checkout(s: AsyncSession, customer: Customer, plan_code: str, promo: s
     if not configured():
         raise Unavailable("Online payment is not set up yet. Please ask support for an activation key.")
     await rate_limit(f"checkout:{customer.id}", 10, 3600)
+    if await service.is_suspended(s, customer.id):
+        raise NotAllowed(service.SUSPENDED)  # nobody pays for something that will not be delivered
     plan = await s.get(Plan, plan_code)
     if plan is None or not plan.active:
         raise AppError("This plan is not available.")

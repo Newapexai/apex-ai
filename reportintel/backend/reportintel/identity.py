@@ -38,8 +38,6 @@ async def from_telegram(s: AsyncSession, telegram_id: int, username: str | None,
         audit.record(s, "telegram", "customer.registered", c.id)
     c.username, c.display_name = (username or "")[:64] or None, (name or "")[:128] or None
     c.is_admin = telegram_id in settings().admin_ids
-    if c.suspended:
-        raise NotAllowed("This account is suspended. Please contact support.")
     return c
 
 
@@ -66,7 +64,7 @@ async def redeem_login(s: AsyncSession, token: str, ip: str, agent: str | None) 
         raise AppError("This link has expired or was already used. Send /dashboard to the bot for a new one.", 401)
     data = json.loads(raw)
     c = await s.get(Customer, uuid.UUID(data["id"]))
-    if c is None or c.suspended:
+    if c is None:
         raise NotAllowed("This account is not available.")
     secret = secrets.token_urlsafe(32)
     s.add(
@@ -88,7 +86,7 @@ async def by_session(s: AsyncSession, secret: str | None) -> tuple[Customer, Web
         await s.execute(
             select(Customer, WebSession)
             .join(WebSession, WebSession.customer_id == Customer.id)
-            .where(WebSession.token_hash == sha256(secret), WebSession.expires_at > now(), Customer.suspended.is_(False))
+            .where(WebSession.token_hash == sha256(secret), WebSession.expires_at > now())
         )
     ).first()
     return (row[0], row[1]) if row else None

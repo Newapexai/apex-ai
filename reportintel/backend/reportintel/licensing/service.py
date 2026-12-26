@@ -81,6 +81,8 @@ class Activation:
 
 async def activate(s: AsyncSession, customer: Customer, code: str) -> Activation:
     await rate_limit(f"activate:{customer.id}", 8, 3600, "Too many attempts. Try again in an hour.")
+    if await is_suspended(s, customer.id):
+        raise NotAllowed(SUSPENDED)
     key = (await s.execute(select(ActivationKey).where(ActivationKey.code_hash == code_hash(code)).with_for_update())).scalar_one_or_none()
     # One answer for unknown and foreign keys, so that nothing is revealed about them.
     if key is None or (key.customer_id is not None and key.customer_id != customer.id):
@@ -148,13 +150,20 @@ async def revoke(s: AsyncSession, key_id: uuid.UUID, actor: str, reason: str) ->
     return key
 
 
+SUSPENDED = "Your account is suspended. You can still sell and withdraw. Please contact support."
+
+
+async def is_suspended(s: AsyncSession, customer_id: uuid.UUID) -> bool:
+    return bool(await s.scalar(select(Customer.suspended).where(Customer.id == customer_id)))
+
+
 @dataclass
 class Access:
     """What a customer may use now. Time is checked on every call; no job has to run first."""
 
     plan: Plan | None
     subscription: Subscription | None
-    status: str  # none, active, expired, revoked
+    status: str  # none, active, expired, revoked, suspended
 
     @property
     def active(self) -> bool:
@@ -167,6 +176,8 @@ class Access:
         return int(self.plan.limits.get(name, 0)) if self.active and self.plan else 0
 
     def need(self, feature: str) -> None:
+        if self.status == "suspended":
+            raise NotAllowed(SUSPENDED)
         if not self.active:
             raise NotAllowed("This needs an active subscription. Use /activate with your key, or /subscription to buy one.")
         if not self.has(feature):
@@ -174,12 +185,16 @@ class Access:
 
 
 async def access(s: AsyncSession, customer_id: uuid.UUID) -> Access:
+    """A suspension works like an ended subscription. It never touches a customer's money: exits, sales and withdrawals do not ask here."""
+    suspended = await is_suspended(s, customer_id)
     row = (
         await s.execute(select(Subscription, Plan).join(Plan, Plan.code == Subscription.plan_code).where(Subscription.customer_id == customer_id))
     ).first()
     if row is None:
-        return Access(None, None, "none")
+        return Access(None, None, "suspended" if suspended else "none")
     sub, plan = row
+    if suspended:
+        return Access(plan, sub, "suspended")
     status = "expired" if sub.status == "active" and sub.expires_at <= now() else sub.status
     return Access(plan, sub, status)
 

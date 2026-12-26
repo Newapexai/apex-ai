@@ -268,7 +268,9 @@ def subscription(v: dict[str, Any]) -> Screen:
             HOME,
         ]
     when = f"{now().fromisoformat(v['expires_at']):%d %B %Y}"
-    title = {"active": "SUBSCRIPTION ACTIVE", "expired": "SUBSCRIPTION EXPIRED", "revoked": "SUBSCRIPTION ENDED"}[v["status"]]
+    title = {"active": "SUBSCRIPTION ACTIVE", "expired": "SUBSCRIPTION EXPIRED", "revoked": "SUBSCRIPTION ENDED", "suspended": "ACCOUNT SUSPENDED"}[
+        v["status"]
+    ]
     text = f"💎 <b>{title}</b>\n\nPlan: {v['plan']}\nStatus: {v['status'].capitalize()}\n{'Expires' if v['status'] == 'active' else 'Ended'}: {when}"
     if v["status"] != "active":
         text += (

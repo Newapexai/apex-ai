@@ -26,4 +26,18 @@ docker compose --project-directory "$dir" ps --format 'table {{.Service}}\t{{.St
 [ "$(curl -sk --noproxy '*' -o /dev/null -w '%{http_code}' https://localhost/metrics)" = 404 ] && echo "metrics are not public"
 docker compose --project-directory "$dir" exec -T signer python -c "import socket; socket.gethostbyname('postgres')" 2>/dev/null && { echo "the signer can see the database"; exit 1; } || echo "the signer cannot reach the database"
 cd "$root/web" && E2E_CONTROL="$u" E2E_URL=https://localhost NODE_TLS_REJECT_UNAUTHORIZED=0 node --no-warnings --test --test-reporter=spec --test-timeout=90000 e2e/product.test.mjs
-ls "$dir/backups/signer" "$dir/backups/postgres"
+
+echo "restore on an empty server, as in docs/DEPLOYMENT.md"
+dc() { docker compose --project-directory "$dir" "$@"; }
+rows() { dc exec -T postgres psql -U postgres -d reportintel -Atc "select (select count(*) from customers), (select count(*) from orders), (select count(*) from audit_log)"; }
+dc stop caddy web api bot worker >/dev/null 2>&1; before="$(rows)"
+wallets() { dc exec -T signer python -c "import sqlite3; print(sqlite3.connect('/data/signer.db').execute('select count(*) from wallets').fetchone()[0])"; }
+keys="$(wallets)"; rm "$dir"/backups/postgres/*; dc restart backup >/dev/null 2>&1
+for _ in $(seq 40); do ls "$dir"/backups/postgres/*.dump >/dev/null 2>&1 && break; sleep 0.5; done
+dc down -v --timeout 3 >/dev/null 2>&1
+dc up -d --no-build --wait postgres >/dev/null 2>&1
+dc exec -T postgres pg_restore -U postgres -d reportintel --clean --if-exists --no-owner --role=reportintel < "$(ls "$dir"/backups/postgres/*.dump)"
+dc run --rm --no-deps --entrypoint sh signer -c 'rm -f /data/signer.db*; cp /backups/signer-latest.db /data/signer.db' 2>/dev/null
+dc up -d --no-build --wait --wait-timeout 60 >/dev/null 2>&1
+echo "customers|orders|audit before $before, after $(rows); wallets before $keys, after $(wallets)"
+[ "${before%|*}" = "$(rows | sed 's/|[0-9]*$//')" ] && [ "$keys" -gt 0 ] && [ "$keys" = "$(wallets)" ] && curl -sk --noproxy '*' --fail https://localhost/api/health && echo " restored"

@@ -160,8 +160,6 @@ async def suspend(me: Admin, customer_id: uuid.UUID, on: Annotated[bool, Body(em
         if c is None or c.telegram_id in settings().admin_ids:
             raise NotFound("This customer does not exist or is an administrator.")
         c.suspended = on
-        if on:
-            await identity.logout_everywhere(s, c.id)
         audit.record(s, f"admin:{me.id}", "customer.suspended" if on else "customer.restored", customer_id)
     return {"suspended": on}
 

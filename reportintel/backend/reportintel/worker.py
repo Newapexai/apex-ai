@@ -102,11 +102,7 @@ async def subscriptions() -> int:
             .scalars()
             .all()
         )
-        ending = (
-            (await s.execute(select(TradingProfile).where(TradingProfile.auto_enabled, TradingProfile.mandate_expires < now() + timedelta(days=2))))
-            .scalars()
-            .all()
-        )
+        ending = (await s.execute(select(TradingProfile).where(TradingProfile.mandate_expires < now() + timedelta(days=2)))).scalars().all()
     for cid in expired:
         await notifications.queue(
             cid,

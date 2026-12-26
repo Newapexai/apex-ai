@@ -1,6 +1,6 @@
 type N = number | null;
 
-export interface Subscription { status: "none" | "active" | "expired" | "revoked"; plan: string | null; name: string | null; features: string[]; limits: Record<string, number>; expires_at: string | null; started_at: string | null; renewals: number; days_left: number }
+export interface Subscription { status: "none" | "active" | "expired" | "revoked" | "suspended"; plan: string | null; name: string | null; features: string[]; limits: Record<string, number>; expires_at: string | null; started_at: string | null; renewals: number; days_left: number }
 export interface Me { name: string; username: string | null; risk_accepted: boolean; admin: boolean; admin_verified: boolean; subscription: Subscription; prefs: { notify?: Record<string, boolean>; min_alert_score?: number }; notify_kinds: { id: string; label: string; always: boolean }[]; bot: string | null }
 export interface Row { mint: string; symbol: string; name: string; launchpad: string | null; score: N; risk: N; level: string | null; last_seen: string; pool_created_at: string | null; price: N; market_cap: N; liquidity: N; volume_1h: N; volume_24h: N; change_5m: N; change_1h: N; change_24h: N; holders: N; promoted: boolean | null; dex: string | null }
 export interface Check { id: string; label: string; status: "ok" | "warn" | "danger" | "unknown"; detail: string; critical: boolean }

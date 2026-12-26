@@ -18,7 +18,7 @@ from reportintel.core import Core
 from reportintel.db import session
 from reportintel.log import scrub
 from reportintel.market import service as market
-from reportintel.models import Notification
+from reportintel.models import Customer, Notification
 from reportintel.trading import positions
 
 ORIGIN = {"origin": "https://app.test"}
@@ -182,10 +182,28 @@ async def test_administration(world, app, browser, customer, signer):
     assert (await a.post("/api/admin/halt", json={"on": True})).json() == {"halt": True, "signer": True} and signer.halted()
     o = (await a.get("/api/admin/overview")).json()
     assert o["halt"] and o["customers"] == 2 and o["mrr"] == [] and o["services"]["signer"]
-    assert (await a.post(f"/api/admin/customers/{c.id}/suspend", json={"on": True})).status_code == 200 and (await user.get("/api/me")).status_code == 401
+    assert (await a.post(f"/api/admin/customers/{c.id}/suspend", json={"on": True})).status_code == 200 and (await user.get("/api/me")).json()["subscription"]["status"] == "suspended"
     assert (await a.post(f"/api/admin/customers/{boss.id}/suspend", json={"on": True})).status_code == 404
     text = (await a.get("/api/admin/logs")).text
     assert "key.generated" in text and codes[1] not in text
+
+
+async def test_a_suspension_never_locks_in_money(world, app, browser, trader):  # noqa: F811
+    c, phantom, wallet = await trader()
+    mint = world.token()
+    b = await browser(c)
+    p = (await b.post("/api/trade/preview", json={"mint": mint, "sol": 0.05})).json()
+    assert (await b.post("/api/trade/buy", json={"id": p["id"]})).json()["order"]["status"] == "confirmed"
+    async with session() as s:
+        (await s.get_one(Customer, c.id)).suspended = True
+    assert (await b.post("/api/trade/preview", json={"mint": mint, "sol": 0.05})).status_code == 403
+    assert (await b.get("/api/market/new")).status_code == 403 and (await b.post("/api/checkout", json={"plan": "PRO"})).status_code == 403
+    again = await browser(c)                                                              # signing in stays possible
+    pos = (await again.get("/api/positions")).json()[0]["id"]
+    assert (await again.post("/api/trade/sell", json={"position": pos, "pct": 100, "key": "12345678"})).json()["order"]["status"] == "confirmed"
+    before = world.chain.lamports(str(phantom.pubkey()))
+    r = await again.post("/api/withdraw", json={"asset": "SOL"})
+    assert r.status_code == 200 and world.chain.lamports(str(phantom.pubkey())) > before and world.chain.tokens(wallet, mint) == 0
 
 
 async def test_paid_through_the_webhook(world, browser, customer):

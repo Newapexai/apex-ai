@@ -344,3 +344,7 @@ async def test_signer_backup_and_wrong_master_key(tmp_path):
     assert str(restored._wallet(address)[0].pubkey()) == address
     with pytest.raises(InvalidTag):
         Signer("x" * 40, str(copy), None)
+    good = copy.read_bytes()
+    with pytest.raises(RuntimeError, match="Restore the backup first"):               # an empty server must not replace the backup
+        Signer("m" * 40, str(tmp_path / "new.db"), None, backup_dir=str(tmp_path / "copies"))
+    assert copy.read_bytes() == good

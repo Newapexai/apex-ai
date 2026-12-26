@@ -1,0 +1,72 @@
+# Operation
+
+## Needed
+
+| | |
+|---|---|
+| Server | Linux with Docker, 2 CPUs, 4 GB memory, 40 GB disk. Ports 80 and 443 open, nothing else but SSH |
+| Domain | An A record to the server. Caddy gets the certificate by itself |
+| Telegram | A bot from @BotFather: token and name. Your own numeric id |
+| Solana RPC | An endpoint of your own (Helius, Triton, QuickNode and others have free tiers). The public one refuses too many requests for trading |
+| Jupiter | A free key from portal.jup.ag |
+| Stripe | Optional. Crypto services need Stripe's approval. Without it you hand out activation keys |
+
+## First start
+
+```bash
+python3 scripts/setup.py --domain app.example.com
+nano .env
+```
+
+**Copy `RI_SIGNER_MASTER_KEY` from `.env.signer` to a safe place offline now.** Without it a backup of the trading wallets is worthless.
+
+```bash
+docker compose up -d --build
+docker compose exec api python -m reportintel check
+```
+
+`check` must end with "Everything that was checked works." It sends nothing. It builds real swaps, applies the signer's rules to them and simulates them on
+mainnet. Then:
+
+1. `/start` in Telegram, `/dashboard`, Administration: set up the second factor.
+2. Administration → Plans: check prices and limits. Keys: generate one, `/activate` it.
+3. Connect Phantom, create a trading wallet, sign small limits, send 0.05 SOL, buy, sell, withdraw. **Do this before the first customer does.**
+4. Stripe: webhook `https://<domain>/api/stripe/webhook` with the events `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+   `charge.refunded` and `charge.dispute.created`; its secret into `.env`; `docker compose up -d`. Pay once in test mode.
+5. Add terms, privacy policy and imprint (docs/LEGAL.md).
+
+## Daily
+
+```bash
+docker compose ps
+docker compose logs -f --tail 100 worker             # JSON lines
+docker compose --profile monitoring up -d            # Prometheus with alert rules on 127.0.0.1:9090 of the server
+```
+
+Administration → System shows each process, each data source and the last errors. Prometheus shows alerts; to be woken by them, connect Alertmanager or let an
+outside service watch `https://<domain>/api/health`.
+
+## Update
+
+```bash
+git pull && docker compose build && docker compose up -d
+```
+
+The database is migrated before the new version starts. Open orders are taken up again after the restart.
+
+## Backups
+
+`backups/postgres` gets one dump a day (30 days). `backups/signer` gets the encrypted wallets after each new wallet, each ended authorisation and every hour. Both are on the same disk:
+**copy `backups/` to another machine every day**, for example with `restic` or `rsync`, and keep `.env` and `.env.signer` somewhere else than the copies.
+
+Restore on a new server: copy the project, `.env`, `.env.signer` and `backups/`, then
+
+```bash
+docker compose up -d --build --wait postgres
+docker compose exec -T postgres pg_restore -U postgres -d reportintel --clean --if-exists --no-owner --role=reportintel < backups/postgres/reportintel-DATE.dump
+docker compose run --rm --no-deps --entrypoint sh signer -c 'rm -f /data/signer.db*; cp /backups/signer-latest.db /data/signer.db'
+docker compose up -d
+```
+
+The signer does not start when the master key does not belong to the database, or when the backup holds more wallets than the database (then the restore is
+missing). It never replaces a fuller backup with an emptier one. Try the restore once before you have customers.

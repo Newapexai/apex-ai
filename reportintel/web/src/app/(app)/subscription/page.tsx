@@ -18,7 +18,7 @@ export default function SubscriptionPage() {
     const t = setInterval(reload, 4000), end = setTimeout(() => clearInterval(t), 60_000);
     return () => { clearInterval(t); clearTimeout(end); };
   }, [reload]);
-  const label = { none: "No subscription", active: "Active", expired: "Expired", revoked: "Revoked" }[s.status];
+  const label = { none: "No subscription", active: "Active", expired: "Expired", revoked: "Revoked", suspended: "Suspended" }[s.status];
   return (
     <Page title="Subscription" lead="You pay for a period. Nothing renews by itself, and ReportIntel takes no share of profits and no fee on trades.">
       {paid && <Notice>Thank you. Your plan becomes active as soon as Stripe has confirmed the payment to our server, normally within a few seconds.</Notice>}

@@ -91,7 +91,7 @@ function Frame({ children }: { children: ReactNode }) {
         </div>
         {open && <div className="border-b border-line bg-surface p-4 lg:hidden"><Nav close={() => setOpen(false)} /></div>}
         <main className="px-4 py-6 sm:px-7">
-          {s.status !== "active" && <div className="mb-5"><Notice tone="warn">{s.status === "none" ? "You have no subscription yet." : s.status === "revoked" ? "Your subscription was revoked." : `Your subscription ended on ${day(s.expires_at)}.`} Positions, sales and withdrawals always stay available. <Link className="text-accent underline" href="/subscription">Go to subscription</Link></Notice></div>}
+          {s.status !== "active" && <div className="mb-5"><Notice tone="warn">{s.status === "suspended" ? "Your account is suspended. Please contact support." : s.status === "none" ? "You have no subscription yet." : s.status === "revoked" ? "Your subscription was revoked." : `Your subscription ended on ${day(s.expires_at)}.`} Positions, sales and withdrawals always stay available. <Link className="text-accent underline" href="/subscription">Go to subscription</Link></Notice></div>}
           {s.status === "active" && s.days_left < 3 && <div className="mb-5"><Notice tone="warn">Your subscription ends on {day(s.expires_at)}. <Link className="text-accent underline" href="/subscription">Renew</Link></Notice></div>}
           {children}
         </main>

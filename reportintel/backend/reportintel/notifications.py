@@ -28,7 +28,7 @@ PER_HOUR = {"opportunity": 6, "position": 10}
 async def queue(customer_id: uuid.UUID, kind: str, dedupe: str, text: str, buttons: list[Any] | None = None) -> bool:
     async with session() as s:
         c = await s.get(Customer, customer_id)
-        if c is None or c.suspended or (kind not in ALWAYS and not (c.prefs.get("notify") or {}).get(kind, True)):
+        if c is None or (kind not in ALWAYS and (c.suspended or not (c.prefs.get("notify") or {}).get(kind, True))):
             return False
         if kind in PER_HOUR:
             recent = await s.scalar(

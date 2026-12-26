@@ -1,4 +1,4 @@
-"""python -m reportintel api | bot | worker | signer | migrate"""
+"""python -m reportintel api | bot | worker | signer | migrate | check"""
 
 import asyncio
 import subprocess  # noqa: S404
@@ -41,6 +41,10 @@ def main() -> None:
         from .worker import run
 
         run()
+    elif what == "check":
+        from .check import run as check
+
+        sys.exit(asyncio.run(check()))
     elif what == "migrate":
         subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], check=True)  # noqa: S603
     else:

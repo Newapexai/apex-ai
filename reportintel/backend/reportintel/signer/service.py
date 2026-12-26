@@ -64,6 +64,7 @@ class Signer:
         self.lock = asyncio.Lock()
         self.backup_dir = Path(backup_dir) if backup_dir else None
         self._check_master_key()
+        self._check_not_lost()
         self.backup()
 
     def _check_master_key(self) -> None:
@@ -76,12 +77,34 @@ class Signer:
         else:
             unseal(self.master, row[0], "key_check")
 
+    def _count(self, path: Path) -> int:
+        """Wallets in a copy. They are never deleted, so a copy with more of them is always the better one."""
+        if not path.exists():
+            return 0
+        db = sqlite3.connect(f"file:{path}?mode=ro&immutable=1", uri=True)
+        try:
+            return db.execute("SELECT count(*) FROM wallets").fetchone()[0]
+        finally:
+            db.close()
+
+    def _check_not_lost(self) -> None:
+        """An empty or old database next to a fuller backup means a lost disk. Going on would replace the backup, and the customers' wallets with it."""
+        if self.backup_dir is None:
+            return
+        have = self.db.execute("SELECT count(*) FROM wallets").fetchone()[0]
+        saved = self._count(self.backup_dir / "signer-latest.db")
+        if saved > have:
+            raise RuntimeError(
+                f"The backup holds {saved} trading wallets, the database only {have}. Restore the backup first, see docs/DEPLOYMENT.md. Nothing was changed."
+            )
+
     def backup(self) -> None:
         """Copies the database with the encrypted wallets: one file per day and the newest state. Without the master key a copy is useless,
         and without a copy a broken disk would cost the customers their trading wallets."""
         if self.backup_dir is None:
             return
         self.backup_dir.mkdir(parents=True, exist_ok=True)
+        self._check_not_lost()
         for name in (f"signer-{time.strftime('%Y-%m-%d')}.db", "signer-latest.db"):
             part = self.backup_dir / (name + ".part")
             with sqlite3.connect(part) as target:
@@ -136,10 +159,12 @@ class Signer:
     def revoke(self, address: str) -> None:
         self.db.execute("UPDATE mandates SET revoked=1 WHERE address=?", (address,))
         self._log(address, "mandate.revoked")
+        self.backup()  # a restored copy must not bring an ended authorisation back
 
     def halt(self, on: bool) -> None:
         self.db.execute("INSERT OR REPLACE INTO state VALUES('halt',?)", ("1" if on else "0",))
         self._log(None, "halt", on=on)
+        self.backup()
 
     def halted(self) -> bool:
         return self.db.execute("SELECT value FROM state WHERE key='halt'").fetchone() == ("1",)
