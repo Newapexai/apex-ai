@@ -1,0 +1,18 @@
+<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#111;line-height:1.5">
+  {{ if eq .Data.locale "ru" }}
+  <h1 style="font-size:22px;margin:0 0 12px">Выберите новый пароль</h1>
+  <p>Нажмите кнопку, чтобы выбрать новый пароль. Ссылка действует один час.</p>
+  <p><a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=recovery" style="display:inline-block;background:#111;color:#fff;padding:12px 20px;text-decoration:none;font-weight:bold">Выбрать пароль</a></p>
+  <p style="color:#666;font-size:14px">Если вы этого не просили, ничего не делайте. Пароль останется прежним.</p>
+  {{ else if eq .Data.locale "en" }}
+  <h1 style="font-size:22px;margin:0 0 12px">Choose a new password</h1>
+  <p>Press the button to choose a new password. The link works for one hour.</p>
+  <p><a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=recovery" style="display:inline-block;background:#111;color:#fff;padding:12px 20px;text-decoration:none;font-weight:bold">Choose password</a></p>
+  <p style="color:#666;font-size:14px">If you did not ask for this, ignore the message. Your password stays the same.</p>
+  {{ else }}
+  <h1 style="font-size:22px;margin:0 0 12px">Alegeți o parolă nouă</h1>
+  <p>Apăsați butonul ca să alegeți o parolă nouă. Linkul este valabil o oră.</p>
+  <p><a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=recovery" style="display:inline-block;background:#111;color:#fff;padding:12px 20px;text-decoration:none;font-weight:bold">Alege parola nouă</a></p>
+  <p style="color:#666;font-size:14px">Dacă nu ați cerut asta, ignorați mesajul. Parola rămâne neschimbată.</p>
+  {{ end }}
+</div>

@@ -1,0 +1,162 @@
+@import "tailwindcss";
+
+/* Headlight white for what matters, tail-light red for price cuts and warnings, charcoal for everything else. */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-ink: #0a0a0b;
+  --color-coal: #111214;
+  --color-slate: #1a1b1e;
+  --color-steel: #26282c;
+  --color-line: #2e3035;
+  --color-line-strong: #6a6d75;
+  --color-paper: #f4f4f5;
+  --color-mist: #b4b6bc;
+  --color-fog: #8e9199;
+  --color-signal: #ff5144;
+  --color-signal-solid: #d62a1c;
+  --color-ok: #6fd3a0;
+  --color-warn: #f0b35a;
+
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-display: var(--font-head), "Arial Narrow", sans-serif;
+
+  --radius-*: initial;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 8px;
+  --radius-full: 999px;
+
+  --breakpoint-xs: 26rem;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-rise: rise 0.7s var(--ease-out) both;
+  --animate-ignite: ignite 1.4s ease-out both;
+  --animate-fade: fade 0.25s ease-out both;
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(18px); }
+  }
+  @keyframes settle {
+    from { transform: translateY(28px); }
+  }
+  @keyframes fade {
+    from { opacity: 0; }
+  }
+  /* The hero lamp switches on: two short flickers, then full light. */
+  @keyframes ignite {
+    0% { filter: brightness(0.12); }
+    18% { filter: brightness(0.5); }
+    24% { filter: brightness(0.16); }
+    36% { filter: brightness(0.7); }
+    42% { filter: brightness(0.4); }
+    100% { filter: brightness(1); }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-ink);
+    scroll-padding-top: 6rem;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    font-weight: 750;
+    line-height: 0.98;
+    letter-spacing: -0.005em;
+    text-wrap: balance;
+  }
+  p { text-wrap: pretty; }
+  :focus-visible {
+    outline: 2px solid var(--color-white);
+    outline-offset: 2px;
+  }
+  ::selection { background: var(--color-white); color: var(--color-ink); }
+  button:not(:disabled), [role="button"]:not(:disabled), summary, label:has(input) { cursor: pointer; }
+  input[type="number"] { appearance: textfield; }
+  input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { appearance: none; }
+  dialog { color: inherit; }
+  dialog::backdrop { background: rgb(0 0 0 / 0.7); }
+
+  /* Both currencies are in the page; the visitor's choice decides which one is shown. */
+  html:not([data-currency="EUR"]) .cur-eur,
+  html[data-currency="EUR"] .cur-mdl { display: none; }
+}
+
+@utility shell {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 88rem;
+  padding-inline: clamp(1rem, 4vw, 3rem);
+}
+/* Light table for product photos: their white backdrop melts into it with mix-blend-multiply. */
+@utility studio {
+  background: radial-gradient(120% 90% at 50% 30%, #f6f6f7 0%, #e3e4e7 62%, #c9cbd0 100%);
+}
+@utility num {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1;
+}
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-5 py-2.5 text-center text-[0.9375rem] font-semibold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-45 aria-disabled:pointer-events-none aria-disabled:opacity-45;
+  }
+  .btn-primary { @apply bg-white text-ink hover:bg-mist; }
+  .btn-ghost { @apply border border-line-strong text-paper hover:border-white hover:bg-white/5; }
+  .btn-quiet { @apply text-paper hover:bg-white/8; }
+  .btn-danger { @apply bg-signal-solid text-white hover:bg-[#b82216]; }
+  .field {
+    @apply min-h-11 w-full rounded-md border border-line-strong bg-coal px-3 py-2 text-base text-paper transition-colors placeholder:text-fog hover:border-fog focus-visible:border-white disabled:opacity-50 aria-invalid:border-signal;
+  }
+  .label { @apply mb-1.5 block text-sm font-medium text-mist; }
+  .link { @apply underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-white; }
+  .check {
+    @apply size-5 shrink-0 appearance-none rounded-sm border border-line-strong bg-coal bg-center bg-no-repeat transition-colors checked:border-white checked:bg-white hover:border-fog;
+  }
+  .check:checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%230a0a0b' stroke-width='2.4'%3E%3Cpath d='m3.5 8.5 3 3 6-7'/%3E%3C/svg%3E"); }
+  .radio { @apply size-5 shrink-0 appearance-none rounded-full border border-line-strong bg-coal transition-all checked:border-[6px] checked:border-white checked:bg-ink hover:border-fog; }
+  .range { @apply h-11 w-full appearance-none bg-transparent; }
+  .range::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(90deg, #fff var(--fill, 50%), var(--color-line-strong) var(--fill, 50%)); }
+  .range::-moz-range-track { height: 2px; background: linear-gradient(90deg, #fff var(--fill, 50%), var(--color-line-strong) var(--fill, 50%)); }
+  .range::-webkit-slider-thumb { appearance: none; height: 28px; width: 14px; margin-top: -13px; border-radius: 3px; background: #fff; border: 4px solid var(--color-ink); box-shadow: 0 0 0 1px #fff; }
+  .range::-moz-range-thumb { height: 20px; width: 6px; border-radius: 3px; background: #fff; border: 4px solid var(--color-ink); box-shadow: 0 0 0 1px #fff; }
+}
+
+/* Sections settle into place as they are scrolled to, where the browser supports it. Content is never hidden. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: settle linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Comparison: "Differences only" */
+.comparison:has([data-only-differences]:checked) tr[data-same] { display: none; }

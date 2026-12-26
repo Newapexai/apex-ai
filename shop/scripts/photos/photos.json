@@ -1,0 +1,842 @@
+[
+ {
+  "file": "demo/kukirin-s1-max-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/files/KuKirinS1maxFolding_PortableE-scooterforCommute_10.png",
+  "page": "https://kukirin-scooter.com/products/kukirin-s1-max-electric-scooter"
+ },
+ {
+  "file": "demo/kukirin-s1-max-2.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/files/KuKirinS1maxFolding_PortableE-scooterforCommute_2.png",
+  "page": "https://kukirin-scooter.com/products/kukirin-s1-max-electric-scooter"
+ },
+ {
+  "file": "demo/kukirin-s1-max-3.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/files/KuKirinS1maxFolding_PortableE-scooterforCommute_9.png",
+  "page": "https://kukirin-scooter.com/products/kukirin-s1-max-electric-scooter"
+ },
+ {
+  "file": "demo/kukirin-s1-max-4.webp",
+  "kind": "detail",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/files/KuKirinS1maxFolding_PortableE-scooterforCommute_15.png",
+  "page": "https://kukirin-scooter.com/products/kukirin-s1-max-electric-scooter"
+ },
+ {
+  "file": "demo/kukirin-s1-max-5.webp",
+  "kind": "detail",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/files/KuKirinS1maxFolding_PortableE-scooterforCommute_13.png",
+  "page": "https://kukirin-scooter.com/products/kukirin-s1-max-electric-scooter"
+ },
+ {
+  "file": "demo/kukirin-s1-max-6.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/files/S1_Max.jpg",
+  "page": "https://kukirin-scooter.com/products/kukirin-s1-max-electric-scooter"
+ },
+ {
+  "file": "demo/kukirin-s1-max-7.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/files/KuKirin_S1_Max_524e02ff-c52e-4980-9fd1-7ad729f76157.jpg",
+  "page": "https://kukirin-scooter.com/products/kukirin-s1-max-electric-scooter"
+ },
+ {
+  "file": "demo/kukirin-g2-max-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/files/G2_Max-4.jpg",
+  "page": "https://kukirin-scooter.com/products/kukirin-g2-max-electric-scooter"
+ },
+ {
+  "file": "demo/kukirin-g2-max-2.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/files/G2_Max-2.jpg",
+  "page": "https://kukirin-scooter.com/products/kukirin-g2-max-electric-scooter"
+ },
+ {
+  "file": "demo/kukirin-g2-max-3.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/files/G2_Max-11.jpg",
+  "page": "https://kukirin-scooter.com/products/kukirin-g2-max-electric-scooter"
+ },
+ {
+  "file": "demo/kukirin-g2-max-4.webp",
+  "kind": "detail",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/files/G2_Max-5.jpg",
+  "page": "https://kukirin-scooter.com/products/kukirin-g2-max-electric-scooter"
+ },
+ {
+  "file": "demo/kukirin-g2-max-5.webp",
+  "kind": "detail",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/files/G2_Max-8.jpg",
+  "page": "https://kukirin-scooter.com/products/kukirin-g2-max-electric-scooter"
+ },
+ {
+  "file": "demo/kukirin-g2-max-6.webp",
+  "kind": "detail",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/files/G2_Max-7.jpg",
+  "page": "https://kukirin-scooter.com/products/kukirin-g2-max-electric-scooter"
+ },
+ {
+  "file": "demo/kukirin-g2-max-7.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/files/G2_MAX-V2.jpg",
+  "page": "https://kukirin-scooter.com/products/kukirin-g2-max-electric-scooter"
+ },
+ {
+  "file": "demo/kukirin-g4-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/files/G4-2026_5.jpg",
+  "page": "https://kukirin-scooter.com/products/kukirin-g4-off-road-electric-scooter"
+ },
+ {
+  "file": "demo/kukirin-g4-2.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/files/G4-2026_6.jpg",
+  "page": "https://kukirin-scooter.com/products/kukirin-g4-off-road-electric-scooter"
+ },
+ {
+  "file": "demo/kukirin-g4-3.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/files/G4-2026_9.jpg",
+  "page": "https://kukirin-scooter.com/products/kukirin-g4-off-road-electric-scooter"
+ },
+ {
+  "file": "demo/kukirin-g4-4.webp",
+  "kind": "detail",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/files/G4-2026_8.jpg",
+  "page": "https://kukirin-scooter.com/products/kukirin-g4-off-road-electric-scooter"
+ },
+ {
+  "file": "demo/kukirin-g4-5.webp",
+  "kind": "detail",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/files/G4-2026_7.jpg",
+  "page": "https://kukirin-scooter.com/products/kukirin-g4-off-road-electric-scooter"
+ },
+ {
+  "file": "demo/kukirin-g4-6.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/files/G4_27c47278-e160-4fad-beab-a70fe0646649.jpg",
+  "page": "https://kukirin-scooter.com/products/kukirin-g4-off-road-electric-scooter"
+ },
+ {
+  "file": "demo/kukirin-g4-7.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/files/KuKirin_G4_2d641ed3-0d70-4e99-aa18-aa5516a61460.jpg",
+  "page": "https://kukirin-scooter.com/products/kukirin-g4-off-road-electric-scooter"
+ },
+ {
+  "file": "demo/kukirin-x1-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/files/KuKirinX1ElectricDirtBike_15.jpg",
+  "page": "https://kukirin-scooter.com/products/kukirin-x1-electric-off-road-motorcycle"
+ },
+ {
+  "file": "demo/kukirin-x1-2.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/files/KuKirinX1ElectricDirtBike_8.jpg",
+  "page": "https://kukirin-scooter.com/products/kukirin-x1-electric-off-road-motorcycle"
+ },
+ {
+  "file": "demo/kukirin-x1-3.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/files/KuKirinX1ElectricDirtBike_20.jpg",
+  "page": "https://kukirin-scooter.com/products/kukirin-x1-electric-off-road-motorcycle"
+ },
+ {
+  "file": "demo/kukirin-x1-4.webp",
+  "kind": "detail",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/files/KuKirin_X1_Electric_Dirt_Bike_4.jpg",
+  "page": "https://kukirin-scooter.com/products/kukirin-x1-electric-off-road-motorcycle"
+ },
+ {
+  "file": "demo/kukirin-x1-5.webp",
+  "kind": "detail",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/files/KuKirin_X1_Electric_Dirt_Bike_5.jpg",
+  "page": "https://kukirin-scooter.com/products/kukirin-x1-electric-off-road-motorcycle"
+ },
+ {
+  "file": "demo/kukirin-x1-6.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/files/KuKirinX1ElectricDirtBike_13.jpg",
+  "page": "https://kukirin-scooter.com/products/kukirin-x1-electric-off-road-motorcycle"
+ },
+ {
+  "file": "demo/kukirin-x1-7.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/files/KuKirinX1ElectricDirtBike_10.jpg",
+  "page": "https://kukirin-scooter.com/products/kukirin-x1-electric-off-road-motorcycle"
+ },
+ {
+  "file": "demo/joyor-s5-z-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0758/1404/3983/files/Electric_Scooter_Joyor_S5-Z.jpg",
+  "page": "https://joyorscooter.com/products/joyor-s5-z-electric-scooter"
+ },
+ {
+  "file": "demo/joyor-s5-z-2.webp",
+  "kind": "detail",
+  "source": "https://cdn.shopify.com/s/files/1/0758/1404/3983/files/Electric_Scooter_Joyor_S5-Z_Display.jpg",
+  "page": "https://joyorscooter.com/products/joyor-s5-z-electric-scooter"
+ },
+ {
+  "file": "demo/joyor-s5-z-3.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0758/1404/3983/files/Electric_Scooter_Joyor_S5-Z_Turning_Lights.jpg",
+  "page": "https://joyorscooter.com/products/joyor-s5-z-electric-scooter"
+ },
+ {
+  "file": "demo/joyor-s5-z-4.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0758/1404/3983/files/Electric_Scooter_Joyor_S5-Z_Ride_City_Street.jpg",
+  "page": "https://joyorscooter.com/products/joyor-s5-z-electric-scooter"
+ },
+ {
+  "file": "demo/joyor-s5-z-5.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0758/1404/3983/files/Electric_Scooter_Joyor_S5-Z_Mountain.jpg",
+  "page": "https://joyorscooter.com/products/joyor-s5-z-electric-scooter"
+ },
+ {
+  "file": "demo/joyor-s10-s-z-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0758/1404/3983/files/New-Series-S-Electric-Scooter-Joyor-S10S-Z-1.jpg",
+  "page": "https://joyorscooter.com/products/joyor-s10-s-z-electric-scooter"
+ },
+ {
+  "file": "demo/joyor-s10-s-z-2.webp",
+  "kind": "detail",
+  "source": "https://cdn.shopify.com/s/files/1/0758/1404/3983/files/New-Series-S-Electric-Scooter-Joyor-S10S-Z-4.jpg",
+  "page": "https://joyorscooter.com/products/joyor-s10-s-z-electric-scooter"
+ },
+ {
+  "file": "demo/joyor-s10-s-z-3.webp",
+  "kind": "detail",
+  "source": "https://cdn.shopify.com/s/files/1/0758/1404/3983/files/New-Series-S-Electric-Scooter-Joyor-S10S-Z-6.jpg",
+  "page": "https://joyorscooter.com/products/joyor-s10-s-z-electric-scooter"
+ },
+ {
+  "file": "demo/joyor-s10-s-z-4.webp",
+  "kind": "detail",
+  "source": "https://cdn.shopify.com/s/files/1/0758/1404/3983/files/New-Series-S-Electric-Scooter-Joyor-S10S-Z-7.jpg",
+  "page": "https://joyorscooter.com/products/joyor-s10-s-z-electric-scooter"
+ },
+ {
+  "file": "demo/joyor-s10-s-z-5.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0758/1404/3983/files/electric_scooter_joyor_s10-s-z_forest_mountain.jpg",
+  "page": "https://joyorscooter.com/products/joyor-s10-s-z-electric-scooter"
+ },
+ {
+  "file": "demo/joyor-s10-s-z-6.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0758/1404/3983/files/electric_scooter_joyor_s10-s-z_mountains.jpg",
+  "page": "https://joyorscooter.com/products/joyor-s10-s-z-electric-scooter"
+ },
+ {
+  "file": "demo/ootd-t10-pro-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0637/6724/9091/files/T10pro-SIDE-BYW26--10-21.jpg",
+  "page": "https://o-otd.com/products/ootd-t10-pro-escooter"
+ },
+ {
+  "file": "demo/ootd-t10-pro-2.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0637/6724/9091/files/T10pro-FRONT-BYW26-10-21.jpg",
+  "page": "https://o-otd.com/products/ootd-t10-pro-escooter"
+ },
+ {
+  "file": "demo/ootd-t10-pro-3.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0637/6724/9091/files/T10pro-FOLD-BYW26-10-21.jpg",
+  "page": "https://o-otd.com/products/ootd-t10-pro-escooter"
+ },
+ {
+  "file": "demo/ootd-t10-pro-4.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0637/6724/9091/files/T10pro-BF-1600-1200.jpg",
+  "page": "https://o-otd.com/products/ootd-t10-pro-escooter"
+ },
+ {
+  "file": "demo/ootd-t30-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0637/6724/9091/files/2_6615cca2-ebb0-44ef-879c-55cbcc3d6f06.jpg",
+  "page": "https://o-otd.com/products/ootd-t30-three-wheel-electric-scooter"
+ },
+ {
+  "file": "demo/ootd-t30-2.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0637/6724/9091/files/3_bb9c093d-b5a1-4f7b-947a-32d65a25314d.jpg",
+  "page": "https://o-otd.com/products/ootd-t30-three-wheel-electric-scooter"
+ },
+ {
+  "file": "demo/ootd-t30-3.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0637/6724/9091/files/6_b27830f8-ede2-4b58-aad2-bdb537dbd1a3.jpg",
+  "page": "https://o-otd.com/products/ootd-t30-three-wheel-electric-scooter"
+ },
+ {
+  "file": "demo/ootd-t30-4.webp",
+  "kind": "detail",
+  "source": "https://cdn.shopify.com/s/files/1/0637/6724/9091/files/18.jpg",
+  "page": "https://o-otd.com/products/ootd-t30-three-wheel-electric-scooter"
+ },
+ {
+  "file": "demo/ootd-t30-5.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0637/6724/9091/files/3_9ded30d1-f450-490b-8ab8-0d7e5aa39bf2.jpg",
+  "page": "https://o-otd.com/products/ootd-t30-three-wheel-electric-scooter"
+ },
+ {
+  "file": "demo/ootd-t30-6.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0637/6724/9091/files/T30_mountain.jpg",
+  "page": "https://o-otd.com/products/ootd-t30-three-wheel-electric-scooter"
+ },
+ {
+  "file": "demo/ootd-t30-7.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0637/6724/9091/files/T30_Outdoor_dirt_roads.jpg",
+  "page": "https://o-otd.com/products/ootd-t30-three-wheel-electric-scooter"
+ },
+ {
+  "file": "demo/ootd-n26-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0637/6724/9091/files/3_16f9dd4f-691d-4d07-8005-2811f716ada1.jpg",
+  "page": "https://o-otd.com/products/ootd-n26-electric-bike"
+ },
+ {
+  "file": "demo/ootd-n26-2.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0637/6724/9091/files/9_fa948af9-88ca-4b89-a764-afe66f004470.jpg",
+  "page": "https://o-otd.com/products/ootd-n26-electric-bike"
+ },
+ {
+  "file": "demo/ootd-n26-3.webp",
+  "kind": "detail",
+  "source": "https://cdn.shopify.com/s/files/1/0637/6724/9091/files/28_72b41d46-1ba5-4020-95b7-e2eee1601b5a.jpg",
+  "page": "https://o-otd.com/products/ootd-n26-electric-bike"
+ },
+ {
+  "file": "demo/ootd-n26-4.webp",
+  "kind": "detail",
+  "source": "https://cdn.shopify.com/s/files/1/0637/6724/9091/files/26_0ef8c604-f8d7-4525-b2dd-c783a5adc988.jpg",
+  "page": "https://o-otd.com/products/ootd-n26-electric-bike"
+ },
+ {
+  "file": "demo/ootd-n26-5.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0637/6724/9091/files/7bee370d88b3fda1e87da2d29e17bcce.jpg",
+  "page": "https://o-otd.com/products/ootd-n26-electric-bike"
+ },
+ {
+  "file": "demo/ootd-n26-6.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0637/6724/9091/files/7_71af9ad5-233e-4c98-8673-585fc4a51835.jpg",
+  "page": "https://o-otd.com/products/ootd-n26-electric-bike"
+ },
+ {
+  "file": "demo/ootd-n26-7.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0637/6724/9091/files/13_08d51aa7-e1b2-41af-bb2d-650adf6b63c3.jpg",
+  "page": "https://o-otd.com/products/ootd-n26-electric-bike"
+ },
+ {
+  "file": "demo/engwe-ep-2-pro-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/EP-2_PRO_Black-1.jpg",
+  "page": "https://engwe.com/products/engwe-ep-2-pro"
+ },
+ {
+  "file": "demo/engwe-ep-2-pro-2.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/EP-2_PRO_Black-2.jpg",
+  "page": "https://engwe.com/products/engwe-ep-2-pro"
+ },
+ {
+  "file": "demo/engwe-ep-2-pro-3.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/EP-2_PRO_Gray-1.jpg",
+  "page": "https://engwe.com/products/engwe-ep-2-pro"
+ },
+ {
+  "file": "demo/engwe-ep-2-pro-4.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/EP-2_PRO_Orange-1.jpg",
+  "page": "https://engwe.com/products/engwe-ep-2-pro"
+ },
+ {
+  "file": "demo/engwe-ep-2-pro-5.webp",
+  "kind": "detail",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/PC_-EP-2-pro-_12.jpg",
+  "page": "https://engwe.com/products/engwe-ep-2-pro"
+ },
+ {
+  "file": "demo/engwe-ep-2-pro-6.webp",
+  "kind": "detail",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/4_dfdcf3fa-8d6e-4b2a-9cfb-9f9586cf47b9.jpg",
+  "page": "https://engwe.com/products/engwe-ep-2-pro"
+ },
+ {
+  "file": "demo/engwe-ep-2-pro-7.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/EP-2_PRO_MOB_3.jpg",
+  "page": "https://engwe.com/products/engwe-ep-2-pro"
+ },
+ {
+  "file": "demo/engwe-ep-2-pro-8.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/EP-2_BOOST_10_9ba5d965-5669-4624-a5e5-fc9b440a0f85.jpg",
+  "page": "https://engwe.com/products/engwe-ep-2-pro"
+ },
+ {
+  "file": "demo/engwe-l20-boost-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/3_c1f2e6a5-df7a-4ff5-86d5-ab934e234e56.jpg",
+  "page": "https://engwe.com/products/engwe-l20-boost"
+ },
+ {
+  "file": "demo/engwe-l20-boost-2.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/8c15d41b9b829464843b5aa4449a28f3.jpg",
+  "page": "https://engwe.com/products/engwe-l20-boost"
+ },
+ {
+  "file": "demo/engwe-l20-boost-3.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/L20_BOOST_RED_1.jpg",
+  "page": "https://engwe.com/products/engwe-l20-boost"
+ },
+ {
+  "file": "demo/engwe-l20-boost-4.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/4fe40f089696834c4906303a743d01c5_c9fb7eba-a6cf-47bf-ad98-c3ea8179f608.jpg",
+  "page": "https://engwe.com/products/engwe-l20-boost"
+ },
+ {
+  "file": "demo/engwe-l20-boost-5.webp",
+  "kind": "detail",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/12_2cad3417-4232-461e-adfa-84b8046e32fa.jpg",
+  "page": "https://engwe.com/products/engwe-l20-boost"
+ },
+ {
+  "file": "demo/engwe-l20-boost-6.webp",
+  "kind": "detail",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/10_2a57118f-04b4-4ebb-9aac-f63206667415.jpg",
+  "page": "https://engwe.com/products/engwe-l20-boost"
+ },
+ {
+  "file": "demo/engwe-l20-boost-7.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/L20_Boost.jpg",
+  "page": "https://engwe.com/products/engwe-l20-boost"
+ },
+ {
+  "file": "demo/engwe-m20-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/M20_c6c02586-52b1-47cd-8846-e5970d67f222.jpg",
+  "page": "https://engwe.com/products/engwe-m20"
+ },
+ {
+  "file": "demo/engwe-m20-2.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/M20_6b6b1530-b8a9-4c8a-ba35-73d929914c9e.jpg",
+  "page": "https://engwe.com/products/engwe-m20"
+ },
+ {
+  "file": "demo/engwe-m20-3.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/M20_c155b11d-689d-4767-bb25-daeb65cdd335.jpg",
+  "page": "https://engwe.com/products/engwe-m20"
+ },
+ {
+  "file": "demo/engwe-m20-4.webp",
+  "kind": "detail",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/16_eaaf319b-838b-4c01-b0be-8f534a16b84d.png",
+  "page": "https://engwe.com/products/engwe-m20"
+ },
+ {
+  "file": "demo/engwe-m20-5.webp",
+  "kind": "detail",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/M20_b57af197-409f-4f0c-82f7-91fd2e631c16.jpg",
+  "page": "https://engwe.com/products/engwe-m20"
+ },
+ {
+  "file": "demo/engwe-m20-6.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/M20_2.webp",
+  "page": "https://engwe.com/products/engwe-m20"
+ },
+ {
+  "file": "demo/engwe-m20-7.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/M20_35d8a8c4-9cf3-4691-a61d-060fbac60c92.jpg",
+  "page": "https://engwe.com/products/engwe-m20"
+ },
+ {
+  "file": "demo/talaria-sting-r-mx4-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0157/4967/7104/products/Amped_700x_fb3f5fec-f7a3-4711-96b2-f0e6421c51cc.webp",
+  "page": "https://www.wellbots.com/products/talaria-sting-r-mx4-2023"
+ },
+ {
+  "file": "demo/talaria-sting-r-mx4-2.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0157/4967/7104/products/Amped-6_700x_b2c64baf-d4bb-433f-8185-d45f85425011.webp",
+  "page": "https://www.wellbots.com/products/talaria-sting-r-mx4-2023"
+ },
+ {
+  "file": "demo/talaria-sting-r-mx4-3.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0157/4967/7104/products/Amped-4_700x_828e2340-83cf-4983-b3e8-5a58bb16140f.webp",
+  "page": "https://www.wellbots.com/products/talaria-sting-r-mx4-2023"
+ },
+ {
+  "file": "demo/talaria-sting-r-mx4-4.webp",
+  "kind": "detail",
+  "source": "https://cdn.shopify.com/s/files/1/0157/4967/7104/products/Amped-2_700x_84bc539f-517e-4d66-b263-efdb4d48e0c6.webp",
+  "page": "https://www.wellbots.com/products/talaria-sting-r-mx4-2023"
+ },
+ {
+  "file": "demo/talaria-sting-r-mx4-5.webp",
+  "kind": "detail",
+  "source": "https://cdn.shopify.com/s/files/1/0157/4967/7104/products/Amped-3_700x_b4d2c48b-3378-4f39-90dd-f5c7a2a85f1e.webp",
+  "page": "https://www.wellbots.com/products/talaria-sting-r-mx4-2023"
+ },
+ {
+  "file": "demo/talaria-mx5-pro-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0157/4967/7104/files/Untitled_design_15_700x_fcd553ed-9f07-436d-9698-fa78578f9b9c.jpg",
+  "page": "https://www.wellbots.com/products/talaria-mx5-pro-electric-dirt-bike"
+ },
+ {
+  "file": "demo/talaria-mx5-pro-2.webp",
+  "kind": "detail",
+  "source": "https://cdn.shopify.com/s/files/1/0157/4967/7104/files/MX5_Rear_Shock_700x_9f3711e3-d582-4659-9fb4-d08bc895c22e.jpg",
+  "page": "https://www.wellbots.com/products/talaria-mx5-pro-electric-dirt-bike"
+ },
+ {
+  "file": "demo/talaria-xxx-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0157/4967/7104/files/Screenshot2023-10-27165652.png",
+  "page": "https://www.wellbots.com/products/talaria-xxx-black-edition"
+ },
+ {
+  "file": "demo/surron-light-bee-x-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0694/1582/9749/files/IMG-7009.png",
+  "page": "https://goldenmotor.bike/products/2026-surron-light-bee-x"
+ },
+ {
+  "file": "demo/surron-light-bee-x-2.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0694/1582/9749/files/IMG-7008.png",
+  "page": "https://goldenmotor.bike/products/2026-surron-light-bee-x"
+ },
+ {
+  "file": "demo/surron-light-bee-x-3.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0694/1582/9749/files/IMG-7006.png",
+  "page": "https://goldenmotor.bike/products/2026-surron-light-bee-x"
+ },
+ {
+  "file": "demo/surron-light-bee-x-4.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0694/1582/9749/files/IMG-7007.png",
+  "page": "https://goldenmotor.bike/products/2026-surron-light-bee-x"
+ },
+ {
+  "file": "demo/surron-light-bee-x-5.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0694/1582/9749/files/surron-light-bee-x-riding-jump.jpg",
+  "page": "https://goldenmotor.bike/products/2026-surron-light-bee-x"
+ },
+ {
+  "file": "demo/surron-light-bee-x-6.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0694/1582/9749/files/surron-light-bee-x-riding-dirt.jpg",
+  "page": "https://goldenmotor.bike/products/2026-surron-light-bee-x"
+ },
+ {
+  "file": "demo/surron-light-bee-x-7.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0694/1582/9749/files/surron-light-bee-x-trail.jpg",
+  "page": "https://goldenmotor.bike/products/2026-surron-light-bee-x"
+ },
+ {
+  "file": "demo/surron-ultra-bee-hp-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0694/1582/9749/files/2026-surron-ultra-bee-hp-carbon-black-front.jpg",
+  "page": "https://goldenmotor.bike/products/2026-surron-ultra-bee-hp"
+ },
+ {
+  "file": "demo/surron-ultra-bee-hp-2.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0694/1582/9749/files/2026-surron-ultra-bee-hp-carbon-black-side.jpg",
+  "page": "https://goldenmotor.bike/products/2026-surron-ultra-bee-hp"
+ },
+ {
+  "file": "demo/surron-ultra-bee-hp-3.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0694/1582/9749/files/2026-surron-ultra-bee-hp-riding-jump.jpg",
+  "page": "https://goldenmotor.bike/products/2026-surron-ultra-bee-hp"
+ },
+ {
+  "file": "demo/ootd-helmet-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0637/6724/9091/files/OOTDHelmet-black-2.jpg",
+  "page": "https://o-otd.com/products/ootd-helmet"
+ },
+ {
+  "file": "demo/ootd-helmet-2.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0637/6724/9091/files/OOTDHelmet-black.jpg",
+  "page": "https://o-otd.com/products/ootd-helmet"
+ },
+ {
+  "file": "demo/ootd-helmet-3.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0637/6724/9091/files/OOTDHelmet-white-2.jpg",
+  "page": "https://o-otd.com/products/ootd-helmet"
+ },
+ {
+  "file": "demo/ootd-helmet-4.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0637/6724/9091/files/OOTDHelmet-white.jpg",
+  "page": "https://o-otd.com/products/ootd-helmet"
+ },
+ {
+  "file": "demo/kukirin-visor-helmet-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0638/2085/7425/files/KukirinHelmet_cbda1fe5-f737-4391-aa2b-3651aafbfac6.webp",
+  "page": "https://kukirin.it.com/en/products/kukirin-smart-riding-helmet"
+ },
+ {
+  "file": "demo/kukirin-gloves-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0638/2085/7425/files/KukirinShortGloves.webp",
+  "page": "https://kukirin.it.com/en/products/kukirin-finger-riding-gloves"
+ },
+ {
+  "file": "demo/kukirin-gloves-2.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0638/2085/7425/files/KukirinLongGloves_18eee72e-4176-4198-895a-59f5feed119f.webp",
+  "page": "https://kukirin.it.com/en/products/kukirin-finger-riding-gloves"
+ },
+ {
+  "file": "demo/engwe-u-lock-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/Lock_a1b07d3e-f6eb-4726-b16e-edb3c3df5399.jpg",
+  "page": "https://engwe.com/products/mini-u-lock"
+ },
+ {
+  "file": "demo/engwe-u-lock-2.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/17_3482cba8-741d-4d86-935f-a6a42f75a40b.jpg",
+  "page": "https://engwe.com/products/mini-u-lock"
+ },
+ {
+  "file": "demo/engwe-u-lock-3.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/18_d5f345e3-ad28-4e62-80c7-d7c7416cae9b.jpg",
+  "page": "https://engwe.com/products/mini-u-lock"
+ },
+ {
+  "file": "demo/kukirin-cable-lock-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/products/Electricscootercombinationcablelock_4.jpg",
+  "page": "https://kukirin-scooter.com/products/electric-scooter-combination-cable-lock"
+ },
+ {
+  "file": "demo/kukirin-cable-lock-2.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/products/Electricscootercombinationcablelock_6.jpg",
+  "page": "https://kukirin-scooter.com/products/electric-scooter-combination-cable-lock"
+ },
+ {
+  "file": "demo/kukirin-cable-lock-3.webp",
+  "kind": "detail",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/products/Electricscootercombinationcablelock_10.jpg",
+  "page": "https://kukirin-scooter.com/products/electric-scooter-combination-cable-lock"
+ },
+ {
+  "file": "demo/engwe-phone-mount-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/ENGWEPhoneMount.jpg",
+  "page": "https://engwe.com/products/engwe-phone-mount"
+ },
+ {
+  "file": "demo/engwe-phone-mount-2.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/ENGWEPhoneMount_3.jpg",
+  "page": "https://engwe.com/products/engwe-phone-mount"
+ },
+ {
+  "file": "demo/engwe-phone-mount-3.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/ENGWEPhoneMount_4.jpg",
+  "page": "https://engwe.com/products/engwe-phone-mount"
+ },
+ {
+  "file": "demo/joyor-handlebar-bag-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0622/2161/5174/files/3c6d4f58c66401560639b87eaa5190dd.jpg",
+  "page": "https://joyorprime.com/products/joyor-scooter-bag-universal-eva-waterproof-scooter-handlebar-bag-large-capacity-front-hanging-electric-scooter-storage-bag-for-carrying-charger-phone-glasses-tools-and-more"
+ },
+ {
+  "file": "demo/joyor-handlebar-bag-2.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0622/2161/5174/files/6_f0af070a-1fe6-45b0-84df-932e68fcc210.jpg",
+  "page": "https://joyorprime.com/products/joyor-scooter-bag-universal-eva-waterproof-scooter-handlebar-bag-large-capacity-front-hanging-electric-scooter-storage-bag-for-carrying-charger-phone-glasses-tools-and-more"
+ },
+ {
+  "file": "demo/joyor-handlebar-bag-3.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0622/2161/5174/files/4_fb899e19-3c59-4afe-bdc4-ef6ee728982c.jpg",
+  "page": "https://joyorprime.com/products/joyor-scooter-bag-universal-eva-waterproof-scooter-handlebar-bag-large-capacity-front-hanging-electric-scooter-storage-bag-for-carrying-charger-phone-glasses-tools-and-more"
+ },
+ {
+  "file": "demo/engwe-air-pump-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/ENGWE_Intelligent_Air_Pump.jpg",
+  "page": "https://engwe.com/products/engwe-smart-air-pump"
+ },
+ {
+  "file": "demo/engwe-air-pump-2.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/ENGWEIntelligentAirPump2.jpg",
+  "page": "https://engwe.com/products/engwe-smart-air-pump"
+ },
+ {
+  "file": "demo/kukirin-g2-max-tyre-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/products/KuKirinG2MaxOuterTire.jpg",
+  "page": "https://kukirin-scooter.com/products/kukirin-g2-max-outer-tire"
+ },
+ {
+  "file": "demo/kukirin-g2-max-inner-tube-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/products/KuKirinG2MaxInnerTube.jpg",
+  "page": "https://kukirin-scooter.com/products/kukirin-g2-max-inner-tube"
+ },
+ {
+  "file": "demo/kukirin-g2-max-brake-pad-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/files/kukiring2master.jpg",
+  "page": "https://kukirin-scooter.com/products/kukirin-g2-max-brake-pad"
+ },
+ {
+  "file": "demo/kukirin-g4-charger-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/files/KuKirin_G4_Charger-3.jpg",
+  "page": "https://kukirin-scooter.com/products/kukirin-g4-charger"
+ },
+ {
+  "file": "demo/ootd-t10-pro-brake-pads-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0637/6724/9091/files/T10ProBrakePads.jpg",
+  "page": "https://o-otd.com/products/t10-pro-brake-pads"
+ },
+ {
+  "file": "demo/engwe-ep-2-pro-battery-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/4_af6121b4-98e2-4da1-bbfa-60ec197825cd.jpg",
+  "page": "https://engwe.com/products/engwe-ep-2-pro-battery"
+ },
+ {
+  "file": "demo/talaria-sting-fender-kit-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0694/1582/9749/files/mx-fender-kit-rtech-black-talaria-sting-mx3-mx4-mx5-r-kittal-nr0-624-rtech.png",
+  "page": "https://goldenmotor.bike/products/mx-fender-kit-rtech-talaria-sting-mx3-mx4-mx5"
+ },
+ {
+  "file": "demo/talaria-sting-fender-kit-2.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0694/1582/9749/files/mx-fender-kit-rtech-white-talaria-sting-mx3-mx4-mx5-r-kittal-bn0-624-rtech.png",
+  "page": "https://goldenmotor.bike/products/mx-fender-kit-rtech-talaria-sting-mx3-mx4-mx5"
+ },
+ {
+  "file": "demo/talaria-sting-fender-kit-3.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0694/1582/9749/files/mx-fender-kit-rtech-red-talaria-sting-mx3-mx4-mx5-r-kittal-rs0-624-rtech.png",
+  "page": "https://goldenmotor.bike/products/mx-fender-kit-rtech-talaria-sting-mx3-mx4-mx5"
+ },
+ {
+  "file": "demo/talaria-sting-fender-kit-4.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0694/1582/9749/files/mx-fender-kit-rtech-blue-talaria-sting-mx3-mx4-mx5-r-kittal-bl0-624-rtech.png",
+  "page": "https://goldenmotor.bike/products/mx-fender-kit-rtech-talaria-sting-mx3-mx4-mx5"
+ },
+ {
+  "file": "demo/talaria-sting-foot-pegs-1.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0694/1582/9749/files/20210416_162559_170ebf28-d3f8-4e8a-b498-d737853144fb.jpg",
+  "page": "https://goldenmotor.bike/products/talaria-sigma-foot-pegs-collective"
+ },
+ {
+  "file": "demo/talaria-sting-foot-pegs-2.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0694/1582/9749/files/Red-Footpegs.jpg",
+  "page": "https://goldenmotor.bike/products/talaria-sigma-foot-pegs-collective"
+ },
+ {
+  "file": "demo/talaria-sting-foot-pegs-3.webp",
+  "kind": "studio",
+  "source": "https://cdn.shopify.com/s/files/1/0694/1582/9749/files/Blue-Footpegs.jpg",
+  "page": "https://goldenmotor.bike/products/talaria-sigma-foot-pegs-collective"
+ },
+ {
+  "file": "hero/hero.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0694/1582/9749/files/surron-light-bee-x-riding-dirt.jpg",
+  "page": "https://goldenmotor.bike/products/2026-surron-light-bee-x"
+ },
+ {
+  "file": "hero/night.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0637/6724/9091/files/3_9ded30d1-f450-490b-8ab8-0d7e5aa39bf2.jpg",
+  "page": "https://o-otd.com/products/ootd-t30-three-wheel-electric-scooter"
+ },
+ {
+  "file": "categories/scooter.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0625/8704/4046/files/G4_27c47278-e160-4fad-beab-a70fe0646649.jpg",
+  "page": "https://kukirin-scooter.com/products/kukirin-g4-off-road-electric-scooter"
+ },
+ {
+  "file": "categories/ebike.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0683/8560/3641/files/M20_2.webp",
+  "page": "https://engwe.com/products/engwe-m20"
+ },
+ {
+  "file": "categories/dirtbike.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0694/1582/9749/files/surron-light-bee-x-riding-jump.jpg",
+  "page": "https://goldenmotor.bike/products/2026-surron-light-bee-x"
+ },
+ {
+  "file": "categories/accessory.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0758/1404/3983/files/electric_scooter_joyor_s10-s-z_mountains.jpg",
+  "page": "https://joyorscooter.com/products/joyor-s10-s-z-electric-scooter"
+ },
+ {
+  "file": "categories/part.webp",
+  "kind": "photo",
+  "source": "https://cdn.shopify.com/s/files/1/0758/1404/3983/files/Electric_Scooter_Joyor_S5-Z_Turning_Lights.jpg",
+  "page": "https://joyorscooter.com/products/joyor-s5-z-electric-scooter"
+ },
+ {
+  "file": "demo/ootd-t30-lights.mp4",
+  "kind": "video",
+  "source": "https://o-otd.com/cdn/shop/videos/c/vp/4d5d71e19fe443d79452b63e196766f9/4d5d71e19fe443d79452b63e196766f9.HD-1080p-7.2Mbps-46596666.mp4",
+  "page": "https://o-otd.com/products/ootd-t30-three-wheel-electric-scooter"
+ },
+ {
+  "file": "demo/ootd-t30-snow.mp4",
+  "kind": "video",
+  "source": "https://o-otd.com/cdn/shop/videos/c/vp/755abbfae2e340bda0a916d3fe6df6d8/755abbfae2e340bda0a916d3fe6df6d8.HD-1080p-2.5Mbps-86834801.mp4",
+  "page": "https://o-otd.com/products/ootd-t30-three-wheel-electric-scooter"
+ }
+]
