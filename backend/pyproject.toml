@@ -1,0 +1,23 @@
+[project]
+name = "apex-ai"
+version = "1.0.0"
+description = "Personal market intelligence terminal (simulated trading only)"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["../tests/backend"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 180
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC", "S", "RUF"]
+ignore = ["B008", "S101", "S311", "RUF001", "RUF002", "RUF003", "RUF012", "RUF007"]
+
+[tool.ruff.lint.per-file-ignores]
+"apex/testing/simulator.py" = ["E501"]
+"../tests/**" = ["E501", "S"]
