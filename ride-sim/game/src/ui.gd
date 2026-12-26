@@ -102,8 +102,8 @@ func tick(dt: float) -> void:
 	toast_t -= dt; toast_l.modulate.a = clampf(toast_t * 3.0, 0, 1); var on: bool = Cfg.d.hud and not panel.visible; hud.visible = on; if on: hud.step(dt)
 	if page == "main" and main.state == "menu": pass
 
-const KEYS := [["W  or  Up", "gas"], ["S  or  Down", "both brakes, hold to push back"], ["A D  or  Left Right", "steer"], ["Space", "rear brake"], ["Shift, Ctrl", "weight back, forward"], ["Mouse", "look around"], ["C", "camera mount"], ["M", "power mode"], ["L", "lights"], ["R", "back to the road"], ["H, Tab", "display, map"], ["F12", "picture"], ["Esc", "menu"]]
-const PAD := "Gamepad: right trigger gas, left trigger brakes, left stick steers and shifts weight, right stick looks, A rear brake, B back, Y camera, X lights, RB mode."
+const KEYS := [["W  or  Up", "gas"], ["S  or  Down", "both brakes, hold to push back"], ["A D  or  Left Right", "steer"], ["Space", "rear brake"], ["Shift, Ctrl", "weight back, forward"], ["Mouse", "look around"], ["V", "look behind"], ["C", "camera mount"], ["M", "power mode"], ["L", "lights"], ["R", "back to the road"], ["H, Tab", "display, map"], ["F12", "picture"], ["Esc", "menu"]]
+const PAD := "Gamepad: right trigger gas, left trigger brakes, left stick steers and shifts weight, right stick looks. A rear brake, X lights, Y camera, RB power mode, LB look behind, D-pad up map, Back button back to the road, Start menu."
 func _keys() -> void:
 	var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 26); g.add_theme_constant_override("v_separation", 5); box.add_child(g)
 	for k in KEYS:

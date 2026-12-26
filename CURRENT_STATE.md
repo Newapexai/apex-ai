@@ -10,7 +10,7 @@ three news feeds (Yahoo Finance, Investing.com, GlobeNewswire), and CoinCap, Sto
 
 ## Riding simulator
 `ride-sim/` is a separate project (Godot 4.7, Windows). It uses nothing from the app, and the app uses nothing from it. Start with
-`ride-sim/README.md`. Its physics test and smoke test pass on 26 December 2026. Not verified: a real Windows PC and the frame rate on a real
+`ride-sim/README.md`. Its physics test, smoke test and ride matrix (126 rides) pass on 26 December 2026. Not verified: a real Windows PC and the frame rate on a real
 graphics card (`ride-sim/docs/performance.md`).
 
 ## Decisions

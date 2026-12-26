@@ -10,13 +10,13 @@ All passes together (picture, depth and shadows), counted by the engine at 45 km
 
 | Quality | Ring road: triangles | Draw calls | Forest track: triangles | Draw calls | Video memory |
 |---|---|---|---|---|---|
-| Extreme | 2.60 M | 1316 | 3.80 M | 1264 | 789 MB |
-| Ultra | 2.15 M | 1151 | 3.34 M | 1166 | 788 MB |
-| High | 1.72 M | 955 | 2.81 M | 1027 | 785 MB |
-| Medium | 1.41 M | 794 | 2.21 M | 843 | 746 MB |
-| Low | 1.24 M | 692 | 1.83 M | 757 | 737 MB |
+| Extreme | 2.62 M | 1317 | 3.79 M | 1210 | 786 MB |
+| Ultra | 2.22 M | 1184 | 3.33 M | 1131 | 788 MB |
+| High | 1.85 M | 1017 | 2.82 M | 1002 | 779 MB |
+| Medium | 1.45 M | 781 | 2.15 M | 866 | 745 MB |
+| Low | 1.19 M | 654 | 1.81 M | 715 | 730 MB |
 
-The forest track is the heaviest place on the map. The main street in Chișinău needs 2.9 to 3.1 M triangles and about 1050 to 1180 draw calls on Extreme.
+The forest track is the heaviest place on the map. The streets in Chișinău need 2.0 to 3.4 M triangles and about 1000 to 1240 draw calls on Extreme.
 Video memory was counted at 640 × 360. At 1920 × 1080 the picture buffers add to it.
 
 ## Processor and memory
