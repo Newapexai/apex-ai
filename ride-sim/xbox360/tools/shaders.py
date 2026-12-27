@@ -50,6 +50,8 @@ text = {n: (k, t) for (k, t), n in []}; T = {(n, k): t for (k, t), n in stages.i
 # The chip has 32 places for textures, and vertex streams take theirs from 31 down: textures get 0 to 28.
 # A corner program may not read a texture: with the heights of the ground read that way, posts of ground flashed in the sky on a real console (up to version 1.3)
 for n, v, p in progs: a, b = len(smp(T[v, 'vert'])), len(smp(T[p, 'frag'])); assert not a, f'{n}: its corner program reads a texture'; assert b <= 28, f'{n}: {b} textures do not fit'
+known = re.findall(r'\{ "(\w+)", \{ \d+', open(os.path.join(HERE, '..', 'src', 'gfx.h')).read())
+for _, v, _ in progs: assert any(v.startswith(k) for k in known), f'{v}: gfx.h has no vertex layout for it, the game would stop at the start'
 h = f'// made by tools/shaders.py\n#pragma once\nenum {{\n' + ''.join(f'\tS_{n.upper()},\n' for n, _, _ in progs) + '\tS_COUNT,\n};\n'
 h += '#ifdef SHADER_TABLE\ntypedef struct { const char *name, *vs, *ps; int pn; unsigned char pb[28]; } ShaderRow;\nstatic const ShaderRow shader_rows[] = {\n'
 for n, v, p in progs: b = smp(T[p, 'frag']); h += f'\t{{ "{n}", "{v}", "{p}", {len(b)}, {{ {", ".join(map(str, b)) or 0} }} }},\n'

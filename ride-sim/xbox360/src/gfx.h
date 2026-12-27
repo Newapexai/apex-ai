@@ -49,7 +49,7 @@ static const layout layouts[] = {      // the first whose name begins the shader
 	{ "deco", { 24 }, false, 4, { { 0, VF_S4N, 0, 0 }, { 1, VF_UB4, 0, 8 }, { 2, VF_UB4N, 0, 12 }, { 3, VF_F2, 0, 16 } } },
 	{ "leaf", { 20, 32 }, true, 6, { PLANT_A } }, { "bark", { 20, 32 }, true, 6, { PLANT_A } }, { "far_tree", { 24 }, true, 3, { FARTREE } },
 	{ "grass", { 20, 16 }, true, 5, { { 0, VF_F4, 0, 0 }, { 1, VF_B4N, 0, 16 }, { 2, VF_S4N, 1, 0 }, { 3, VF_UB4N, 1, 8 }, { 4, VF_B4N, 1, 12 } } },
-	{ "part", { 24 }, false, 5, { PART_A } }, { "limb", { 32 }, false, 6, { PART_A, { 5, VF_S2N, 0, 24 } } }, { "hand", { 32 }, false, 7, { PART_A, { 5, VF_UB4, 0, 24 }, { 6, VF_UB4N, 0, 28 } } },
+	{ "part", { 24 }, false, 5, { PART_A } }, { "dash", { 24 }, false, 5, { PART_A } }, { "limb", { 32 }, false, 6, { PART_A, { 5, VF_S2N, 0, 24 } } }, { "hand", { 32 }, false, 7, { PART_A, { 5, VF_UB4, 0, 24 }, { 6, VF_UB4N, 0, 28 } } },
 	{ "d_part", { 24 }, false, 1, { { 0, VF_S4N, 0, 0 } } }, { "d_limb", { 32 }, false, 2, { { 0, VF_S4N, 0, 0 }, { 5, VF_S2N, 0, 24 } } }, { "d_hand", { 32 }, false, 3, { { 0, VF_S4N, 0, 0 }, { 5, VF_UB4, 0, 24 }, { 6, VF_UB4N, 0, 28 } } },
 	{ "d_wall_inst", { 24, 32 }, true, 6, { BUILD_A, PROP_I } }, { "d_wall", { 24 }, false, 4, { BUILD_A } }, { "d_tree", { 20, 32 }, true, 6, { PLANT_A } }, { "d_far_tree", { 24 }, true, 3, { FARTREE } },
 	{ "land", { 16 }, false, 2, { { 0, VF_F3, 0, 0 }, { 1, VF_B4N, 0, 12 } } }, { "far_box", { 8, 32 }, true, 4, { { 0, VF_B4N, 0, 0 }, { 1, VF_B4N, 0, 4 }, { 2, VF_F4, 1, 0 }, { 3, VF_F4, 1, 16 } } },
