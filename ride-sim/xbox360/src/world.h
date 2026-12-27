@@ -13,7 +13,7 @@ void view_planes(view *v, const m4 *vp); bool ball_in(const view *v, v3 c, float
 void pak_open(void (*tick)(float));
 // ground.c
 extern float ground_h0, ground_hs;      // height = h0 + hs * 0..1
-void ground_open(void (*tick)(float)); void ground_stream(v3 p, bool wait); bool ground_busy(void);
+void ground_open(void (*tick)(float)); void ground_stream(v3 p, bool wait); bool ground_busy(void); bool nets_busy(void);
 float base_height(float x, float z); void ground_probe(float x, float z, gnd *o); float ground_height(float x, float z); v3 ground_normal(float x, float z, float e); void node_range(float x, float z, float s, float *lo, float *hi);
 void cover_at(float x, float z, float c[4]); void info_at(float x, float z, float c[4]); void tint_at(float x, float z, float c[3]);
 bool tile_at(float x, float z, float *paved, float *track, float *micro);      // false while its piece isn't loaded

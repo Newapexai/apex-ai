@@ -36,7 +36,8 @@ static void tile_run(job *j)
 		s->flags[cz * 8 + cx] = (u8)((mp > 128 - 14 ? F_PAVED : 0) | (mt > 128 - 42 ? F_TRACK : 0));
 	}
 }
-static void tile_live(slot *s) { const u8 *a = s->px; int w = 512; for (int l = 0; l < TILE_MIPS; l++) { tex_put(s->t, l, 0, w, a); a = l ? a + w * w * 4 : mip[s - S]; w /= 2; } tex_wrote(s->t); __atomic_store_n(&s->live, true, __ATOMIC_RELEASE); }      // workers that plant grass read finished tiles
+static bool fresh; static void nets_leave(const slot *s); static void nets_ahead(v3 p, bool wait);
+static void tile_live(slot *s) { fresh = true; const u8 *a = s->px; int w = 512; for (int l = 0; l < TILE_MIPS; l++) { tex_put(s->t, l, 0, w, a); a = l ? a + w * w * 4 : mip[s - S]; w /= 2; } tex_wrote(s->t); __atomic_store_n(&s->live, true, __ATOMIC_RELEASE); }      // workers that plant grass read finished tiles
 bool ground_busy(void) { for (int i = 0; i < SLOTS; i++) if (S[i].key >= 0 && !S[i].live) return true; return false; }
 void ground_stream(v3 p, bool wait)
 {
@@ -51,9 +52,10 @@ void ground_stream(v3 p, bool wait)
 		int x = cx + dx, z = cz + dz, r = maxi(dx < 0 ? -1 - dx : dx, dz < 0 ? -1 - dz : dz); if (r != ring || x < 0 || z < 0 || x > 31 || z > 31) continue; int k = z * 32 + x; if (slot_of[k] >= 0 || !rd32(&tix[k * 2 + 1])) continue;
 		int f = -1; for (int i = 0; i < SLOTS && f < 0; i++) if (S[i].key < 0 && (gfx_done() >= S[i].idle || !S[i].idle || wait)) f = i;
 		if (f < 0) continue;
-		slot *s = &S[f]; s->key = k; slot_of[k] = f; s->at = rd32(&tix[k * 2]); s->len = rd32(&tix[k * 2 + 1]); s->live = false; job_put(&s->j);
+		slot *s = &S[f]; nets_leave(s); s->key = k; slot_of[k] = f; s->at = rd32(&tix[k * 2]); s->len = rd32(&tix[k * 2 + 1]); s->live = false; job_put(&s->j);
 	}
 	if (wait) for (int i = 0; i < SLOTS; i++) if (S[i].key >= 0 && !S[i].live) { job_wait(&S[i].j); tile_live(&S[i]); S[i].j.state = J_IDLE; }
+	nets_ahead(p, wait);
 }
 static const slot *tile_of(float x, float z) { int i = ifloor((x + HALF) / 128), j = ifloor((z + HALF) / 128); if (i < 0 || j < 0 || i > 31 || j > 31) return NULL; int k = slot_of[j * 32 + i]; return k >= 0 && __atomic_load_n(&S[k].live, __ATOMIC_ACQUIRE) ? &S[k] : NULL; }
 bool tile_at(float x, float z, float *dp, float *dg, float *m)
@@ -102,47 +104,113 @@ void node_range(float x, float z, float size, float *lo, float *hi)
 	*lo -= 1; *hi += 1;
 }
 // ---- the grid
-static u32 grid_v, grid_i; static int grid_n; static float (*ranges)[2]; static u8 wild[256 * 256];      // per 16 m: 1 forest floor, 2 ploughed soil
-typedef struct { float x, z, s, lo, hi; int l; } node; static node N[512]; static int n_nodes; static v3 sel_at = { 1e9f, 0, 0 }; static float (*mm_pyr[9])[2];
+static u32 grid_i; static int grid_n; static u8 wild[256 * 256];      // per 16 m: 1 forest floor, 2 ploughed soil
+typedef struct { float x, z, s, lo, hi; int l; } node; typedef struct { node n[512]; int k; float reach; } nodes; static nodes now, soon; static v3 sel_at = { 1e9f, 0, 0 }; static float (*mm_pyr[9])[2];
+static void nets_open(void);
 void ground_open(void (*tick)(float))
 {
 	H = big_alloc(HN * HN * 2); file *f = f_open("height.bin"); u8 ix[512]; f_read(f, 0, ix, 512); band *b = calloc(64, sizeof *b);
 	for (int i = 0; i < 64; i++) { b[i].k = i; b[i].j.run = band_run; b[i].zn = rd32(ix + i * 8 + 4); b[i].z = big_alloc(b[i].zn); f_read(f, rd32(ix + i * 8), b[i].z, b[i].zn); job_put(&b[i].j); }
-	TX.height = tex_new(FMT_R16, HN, HN, 1, TX_CLAMP, 0); for (int i = 0; i < 64; i++) { job_wait(&b[i].j); tex_put(TX.height, 0, i * 64, 64, H + i * HN * 64); tick((float)i / 64); } tex_wrote(TX.height); free(b);
+	for (int i = 0; i < 64; i++) { job_wait(&b[i].j); tick((float)i / 64); } free(b);
+	{ enum { Q = HN / 4 }; u16 *q = big_alloc(Q * Q * 2); for (int j2 = 0; j2 < Q; j2++) for (int i = 0; i < Q; i++) q[j2 * Q + i] = H[(j2 * 4 + 2) * HN + i * 4 + 2]; TX.height = tex_new(FMT_R16, Q, Q, 1, TX_CLAMP, 0); tex_put(TX.height, 0, 0, Q, q); tex_wrote(TX.height); free(q); }      // for how high above the street a wall is
 	minmax = (float *)load_all("minmax.bin", NULL); swap32(minmax, 128 * 128 * 2);
 	for (int l = 0; l < 9; l++) { int n = l < 2 ? 128 : 128 >> (l - 1); if (l < 2) { mm_pyr[l] = (void *)minmax; continue; } mm_pyr[l] = big_alloc((size_t)(n * n) * 8); for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) { float lo = 1e9f, hi = -1e9f; for (int k = 0; k < 4; k++) { float *q = mm_pyr[l - 1][(j * 2 + (k >> 1)) * n * 2 + i * 2 + (k & 1)]; lo = minf(lo, q[0]); hi = maxf(hi, q[1]); } mm_pyr[l][j * n + i][0] = lo; mm_pyr[l][j * n + i][1] = hi; } }
 	tf = f_open("ground.bin"); f_read(tf, 0, tix, sizeof tix); for (int i = 0; i < 1024; i++) slot_of[i] = -1;
 	for (int i = 0; i < SLOTS; i++) { S[i].key = -1; S[i].j.run = tile_run; S[i].px = big_alloc(1u << 20); mip[i] = big_alloc((256 * 256 + 128 * 128 + 64 * 64) * 4); S[i].t = tex_new(FMT_RGBA8, 512, 512, TILE_MIPS, TX_CLAMP, 0); }
 	for (int j = 0; j < 256; j++) for (int i = 0; i < 256; i++) { float w = 0, s = 0, c[4]; for (int k = 0; k < 16; k++) { static const float IN[4] = { 2, 6, 10, 14 }; cover_at((float)i * 16 - HALF + IN[k & 3], (float)j * 16 - HALF + IN[k >> 2], c); w += c[0]; s += c[1]; } wild[j * 256 + i] = s > w ? 2 : 1; if (s < .2f && w < .2f) wild[j * 256 + i] = 0; }
-	float *v = big_alloc((GRID + 1) * (GRID + 1) * 8), *p = v; u16 *q = big_alloc(GRID * GRID * 12), *w = q; for (int j = 0; j <= GRID; j++) for (int i = 0; i <= GRID; i++) { *p++ = (float)i / GRID; *p++ = (float)j / GRID; }
+	u16 *q = big_alloc(GRID * GRID * 12), *w = q;
 	for (int j = 0; j < GRID; j++) for (int i = 0; i < GRID; i++) { u16 a = (u16)(j * (GRID + 1) + i), b2 = (u16)(a + 1), c = (u16)(a + GRID + 1), d = (u16)(c + 1); u16 t1[6] = { a, b2, c, b2, d, c }, t2[6] = { a, b2, d, a, d, c }; memcpy(w, (i + j) & 1 ? t1 : t2, 12); w += 6; }
-	grid_n = (int)(w - q); void *g = gpu_alloc((GRID + 1) * (GRID + 1) * 8); gpu_copy(g, v, (GRID + 1) * (GRID + 1) * 8); gpu_wrote(g, (GRID + 1) * (GRID + 1) * 8); grid_v = gpu_addr(g); g = gpu_alloc((u32)grid_n * 2); gpu_copy(g, q, (u32)grid_n * 2); gpu_wrote(g, (u32)grid_n * 2); grid_i = gpu_addr(g); free(v); free(q); (void)ranges;
+	grid_n = (int)(w - q); void *g = gpu_alloc((u32)grid_n * 2); gpu_copy(g, q, (u32)grid_n * 2); gpu_wrote(g, (u32)grid_n * 2); grid_i = gpu_addr(g); free(q); nets_open();
 }
-static void split(float x, float z, int l, v3 c)
+// Every square of the grid that is drawn has its own 33 x 33 corners, worked out here by the workers and kept. Up to version 1.3 the chip's corner program read the
+// heights from a texture instead, and on a real console posts of ground flashed in the sky, as they do on the model of the chip when a few of those reads come back
+// wrong. No corner program reads a texture any more; tools/shaders.py makes sure.
+enum { NETS = 448, SIDE = GRID + 1, NET_BYTES = SIDE * SIDE * 32, NET_ROOM = (NET_BYTES + 4095) & ~4095 };
+typedef struct { job j; float x, z; int l, at, heir; const slot *t; u32 *mem, addr, used, seen; bool live; } net; static net W[NETS]; static s16 *net_at[9]; static u32 asks;
+static float noise_at(float u, float v, int c)      // as a texture that repeats, u and v in texels
 {
-	float s = (float)(16 << l); if (l > 0) { float dx = maxf(maxf(x - c.x, c.x - x - s), 0), dz = maxf(maxf(z - c.z, c.z - z - s), 0), r = (float)(16 << (l - 1)) * 2.1f; if (dx * dx + dz * dz < r * r) { float h = s * .5f; split(x, z, l - 1, c); split(x + h, z, l - 1, c); split(x, z + h, l - 1, c); split(x + h, z + h, l - 1, c); return; } }
-	if (n_nodes == N_OF(N)) return;
-	node *n = &N[n_nodes++]; n->x = x; n->z = z; n->s = s; n->l = l; int m = l < 1 ? 1 : l, w = 128 >> (m - 1); float *q = mm_pyr[m][clampi((int)((z + HALF) / (float)(32 << (m - 1))), 0, w - 1) * w + clampi((int)((x + HALF) / (float)(32 << (m - 1))), 0, w - 1)]; n->lo = q[0] - 1; n->hi = q[1] + 1;
+	u -= .5f; v -= .5f; int i = ifloor(u), j = ifloor(v); float a = u - i, b = v - j; int k = (i + 1) & 255, l = (j + 1) & 255; i &= 255; j &= 255;
+#define NC(x, y) (float)map_noise[((y) * 256 + (x)) * 4 + c]
+	return lerpf(lerpf(NC(i, j), NC(k, j), a), lerpf(NC(i, l), NC(k, l), a), b) / 255;
+}
+static void net_run(job *job_)
+{
+	net *q = (net *)job_; int l = q->l, ix = (int)(q->x + HALF), iz = (int)(q->z + HALF), d = l ? 1 : 2; float st = .5f * (float)(1 << l), A[SIDE + 4][SIDE + 4], K = ground_hs / 65535;
+	for (int b = -2; b < SIDE + 2; b++) for (int a = -2; a < SIDE + 2; a++) {
+		if (l) { A[b + 2][a + 2] = ground_h0 + K * H[clampi(iz + b * (1 << (l - 1)), 0, HN - 1) * HN + clampi(ix + a * (1 << (l - 1)), 0, HN - 1)]; continue; }
+		int u = clampi(ix * 2 + a, 0, HN * 2 - 2), v = clampi(iz * 2 + b, 0, HN * 2 - 2), i = u >> 1, j = v >> 1, i1 = mini(i + (u & 1), HN - 1), j1 = mini(j + (v & 1), HN - 1); A[b + 2][a + 2] = ground_h0 + K * .25f * (float)(H[j * HN + i] + H[j * HN + i1] + H[j1 * HN + i] + H[j1 * HN + i1]);
+	}
+	// two rows of what lies on top: kerbs, holes and roughness, and two slow noises. A corner that moves goes to the one before it on the net twice as wide, which is in these rows too
+	float T[2][SIDE], B[2][SIDE], M[2][SIDE], x0 = floorf((q->x + 1 + HALF) / 128) * 128 - HALF, z0 = floorf((q->z + 1 + HALF) / 128) * 128 - HALF;
+	for (int b = 0; b < SIDE; b++) {
+		u32 o[SIDE * 8], *w = o; float z = q->z + (float)b * st, *t = T[b & 1], *nb = B[b & 1], *nm = M[b & 1];
+		for (int a = 0; a < SIDE; a++) {
+			float x = q->x + (float)a * st, off = 1; t[a] = nb[a] = nm[a] = 0; if (l > 3) continue;
+			if (q->t) { float u = (x - x0) * (508.0f / 128) + 1.5f, v = (z - z0) * (508.0f / 128) + 1.5f; int i = clampi((int)u, 0, 510), j = clampi((int)v, 0, 510); float a1 = u - (float)i, b1 = v - (float)j; const u8 *p = q->t->px + (j * 512 + i) * 4, *e = p + 2048;
+#define BI2(c) lerpf(lerpf(p[c], p[c + 4], a1), lerpf(e[c], e[c + 4], a1), b1)
+				t[a] = BI2(2) * (.30f / 255) - .13f; off = (1 - smooth(-.2f, .15f, (BI2(0) - 128) * .025f)) * (1 - smooth(-.2f, .2f, (BI2(1) - 128) * .025f)); }
+			t[a] += relief(x, z) * off; if (l < 3) { nb[a] = noise_at(x * (256 / 178.0f), z * (256 / 178.0f), 0); nm[a] = noise_at(x * (256 / 103.0f), z * (256 / 103.0f), 1); }
+		}
+		for (int a = 0; a < SIDE; a++, w += 8) {
+			int c = a & ~1, e = b & ~1; const float *r = A[b + 2] + a + 2, *s = A[e + 2] + c + 2, *t2 = T[0], *b2 = B[0], *m2 = M[0]; float k = 1 / (2 * (float)d * st), k2 = 1 / (4 * st);      // row b & ~1 is always an even one
+			memcpy(w, r, 4); memcpy(w + 1, s, 4);
+#define S16(v) ((u32)(u16)(s16)(clampf(v, -1, 1) * 32767))
+#define U16(v) ((u32)(clampf(v, 0, 1) * 65535))
+			w[2] = S16((r[d] - r[-d]) * k * .25f) | S16((A[b + 2 + d][a + 2] - A[b + 2 - d][a + 2]) * k * .25f) << 16; w[3] = S16((s[2] - s[-2]) * k2 * .25f) | S16((A[e + 4][c + 2] - A[e][c + 2]) * k2 * .25f) << 16;
+			w[4] = S16(t[a] * 4) | S16(t2[c] * 4) << 16; w[5] = (u32)a | (u32)b << 8; w[6] = U16(nb[a]) | U16(b2[c]) << 16; w[7] = U16(nm[a]) | U16(m2[c]) << 16;
+#undef S16
+#undef U16
+		}
+		gpu_copy(q->mem + b * SIDE * 8, o, sizeof o);
+	}
+}
+static void nets_open(void)
+{
+	u8 *m = gpu_alloc(NETS * NET_ROOM); for (int i = 0; i < NETS; i++) { W[i].j.run = net_run; W[i].at = W[i].heir = -1; W[i].mem = (u32 *)(m + i * NET_ROOM); W[i].addr = gpu_addr(W[i].mem); }
+	for (int l = 0; l < 9; l++) { size_t n = (size_t)(256 >> l) * (size_t)(256 >> l); net_at[l] = big_alloc(n * 2); memset(net_at[l], 255, n * 2); }
+}
+static net *net_new(float x, float z, int l, int at, const slot *t)      // in the place of the one not asked for the longest, if no picture still being drawn needs it
+{
+	int f = -1; for (int i = 0; i < NETS; i++) { net *q = &W[i]; int s = job_state(&q->j); if (s == J_WAITING || s == J_RUNNING || q->seen >= asks || (q->used && gfx_done() < q->used)) continue; if (f < 0 || q->seen < W[f].seen) f = i; }
+	if (f < 0) return NULL; net *q = &W[f]; if (q->at >= 0) { s16 *k = &net_at[q->l][q->at]; if (*k == f) *k = -1; else if (*k >= 0 && W[*k].heir == f) W[*k].heir = -1; if (q->heir >= 0) W[q->heir].seen = 0; }
+	q->x = x; q->z = z; q->l = l; q->at = at; q->t = t; q->heir = -1; q->live = false; q->seen = asks; job_put(&q->j); return q;
+}
+static net *net_ask(float x, float z, int l)
+{
+	int at = ((int)(z + HALF) >> (4 + l)) * (256 >> l) + ((int)(x + HALF) >> (4 + l)); s16 *k = &net_at[l][at]; const slot *t = l > 3 ? NULL : tile_of(x + 1, z + 1);
+	if (*k < 0) { net *q = net_new(x, z, l, at, t); if (q) *k = (s16)(q - W); return q; }
+	net *q = &W[*k]; q->seen = asks; if (q->t || !t) return q;
+	// drawn before the piece with its kerbs came: once the better one is ready it takes over
+	if (q->heir < 0) { net *n = net_new(x, z, l, at, t); if (n) q->heir = (int)(n - W); return q; }
+	net *n = &W[q->heir]; n->seen = asks; if (job_state(&n->j) != J_DONE) return q; q->seen = 0; q->at = q->heir = -1; *k = (s16)(n - W); return n;
+}
+static void nets_leave(const slot *s) { for (int i = 0; i < NETS; i++) if (W[i].t == s) { int k = job_state(&W[i].j); if (k == J_WAITING || k == J_RUNNING) job_now(&W[i].j); } }      // its memory gets another piece
+bool nets_busy(void) { for (int i = 0; i < NETS; i++) { int k = job_state(&W[i].j); if (k == J_WAITING || k == J_RUNNING) return true; } return false; }
+static void split(nodes *o, float x, float z, int l, v3 c)
+{
+	float s = (float)(16 << l); if (l > 0) { float dx = maxf(maxf(x - c.x, c.x - x - s), 0), dz = maxf(maxf(z - c.z, c.z - z - s), 0), r = (float)(16 << (l - 1)) * 2.1f * o->reach; if (dx * dx + dz * dz < r * r) { float h = s * .5f; split(o, x, z, l - 1, c); split(o, x + h, z, l - 1, c); split(o, x, z + h, l - 1, c); split(o, x + h, z + h, l - 1, c); return; } }
+	if (o->k == N_OF(o->n)) return;
+	node *n = &o->n[o->k++]; n->x = x; n->z = z; n->s = s; n->l = l; int m = l < 1 ? 1 : l, w = 128 >> (m - 1); float *q = mm_pyr[m][clampi((int)((z + HALF) / (float)(32 << (m - 1))), 0, w - 1) * w + clampi((int)((x + HALF) / (float)(32 << (m - 1))), 0, w - 1)]; n->lo = q[0] - 1; n->hi = q[1] + 1;
 }
 static tex flat_tile(void) { static tex t; if (!t) { u8 p[64]; for (int i = 0; i < 64; i += 4) { p[i] = p[i + 1] = 0; p[i + 2] = 110; p[i + 3] = 255; } t = tex_new(FMT_RGBA8, 4, 4, 1, TX_CLAMP, 0); tex_put(t, 0, 0, 4, p); tex_wrote(t); } return t; }      // no road and no path near
 void terrain_draw(const view *v)
 {
-	if (fabsf(v->lod.x - sel_at.x) + fabsf(v->lod.z - sel_at.z) > .5f) { sel_at = v->lod; n_nodes = 0; split(-HALF, -HALF, 8, v->lod); }
-	gfx_state(ST_SOLID); gfx_stream(0, grid_v, (GRID + 1) * (GRID + 1) * 8); gfx_bind(16, TX.height); gfx_bind(29, TX.noise); gfx_bind(1, TX.noise); gfx_bind(2, TX.cover); gfx_bind(3, TX.tint); gfx_bind(4, TX.ga[4]); gfx_bind(5, TX.ga[5]); gfx_bind(7, TX.ga[3]);
-	static struct { float key; int n, sh; } O[512]; int k = 0; const slot *none = NULL; (void)none;
-	for (int i = 0; i < n_nodes; i++) {
-		const node *n = &N[i]; if (!box_in(v, V3(n->x, n->lo, n->z), V3(n->x + n->s, n->hi, n->z + n->s))) continue;
+	if (fabsf(v->lod.x - sel_at.x) + fabsf(v->lod.z - sel_at.z) > .5f) { sel_at = v->lod; now.k = 0; now.reach = 1; split(&now, -HALF, -HALF, 8, v->lod); }
+	gfx_state(ST_SOLID); gfx_bind(1, TX.noise); gfx_bind(2, TX.cover); gfx_bind(3, TX.tint); gfx_bind(4, TX.ga[4]); gfx_bind(5, TX.ga[5]); gfx_bind(7, TX.ga[3]);
+	static struct { float key; int n, sh; net *w; } O[512]; int k = 0;
+	for (int i = 0; i < now.k; i++) {
+		const node *n = &now.n[i]; if (!box_in(v, V3(n->x, n->lo, n->z), V3(n->x + n->s, n->hi, n->z + n->s))) continue;
 		float dx = maxf(maxf(n->x - v->lod.x, v->lod.x - n->x - n->s), 0), dz = maxf(maxf(n->z - v->lod.z, v->lod.z - n->z - n->s), 0), d = sqrtf(dx * dx + dz * dz); int sh = S_TERRAIN_FAR + (v->dark ? 1 : 0); const slot *t = tile_of(n->x + 1, n->z + 1);
 		if (n->s <= 128 && d < 62) {
 			int fl = 0; if (t) { int c = clampi((int)((n->x + HALF) / 16), 0, 255) & 7, r = clampi((int)((n->z + HALF) / 16), 0, 255) & 7, m = (int)(n->s / 16); for (int y = r; y < r + m; y++) for (int x = c; x < c + m; x++) fl |= t->flags[y * 8 + x]; }
 			sh = (fl == 3 ? S_TERRAIN_BOTH : fl == 2 ? S_TERRAIN_TRACK : fl == 1 ? S_TERRAIN_ROAD : S_TERRAIN_OPEN) + (v->wet ? 1 : 0) + (v->dark ? 2 : 0);
 		} else if (n->s <= 128 && d < 150 && t) sh = S_TERRAIN_MID + (v->dark ? 1 : 0);
-		O[k].key = d; O[k].n = i; O[k++].sh = sh;
+		net *w = net_ask(n->x, n->z, n->l); if (!w) { static int said; if (!said++) log_line("PROBLEM: no room for a square of ground"); continue; } O[k].key = d; O[k].n = i; O[k].w = w; O[k++].sh = sh;
 	}
 	for (int i = 1; i < k; i++) { __typeof__(O[0]) t = O[i]; int j = i; while (j && O[j - 1].key > t.key) { O[j] = O[j - 1]; j--; } O[j] = t; }      // near first: what they hide costs nothing
 	for (int i = 0; i < k; i++) {
-		const node *n = &N[O[i].n]; const slot *t = n->s <= 128 ? tile_of(n->x + 1, n->z + 1) : NULL; int s = O[i].sh; float x0 = floorf((n->x + 1 + HALF) / 128) * 128 - HALF, z0 = floorf((n->z + 1 + HALF) / 128) * 128 - HALF; bool near = s >= S_TERRAIN_OPEN && s < S_TERRAIN_MID, mid = s == S_TERRAIN_MID || s == S_TERRAIN_MID + 1;
-		float D[8] = { n->x, n->z, n->s, (float)(16 << n->l) * 2.1f, x0, z0, t ? 1 : 0, maxf(n->s / 32, 1) }, Q[4] = { x0, z0, t ? 1 : 0, 0 }; gfx_use(s); gfx_bind(17, t ? t->t : flat_tile());
+		const node *n = &now.n[O[i].n]; net *w = O[i].w; if (!w->live) { job_now(&w->j); w->live = true; gpu_wrote(w->mem, NET_BYTES); } w->used = gfx_frame(); gfx_stream(0, w->addr, NET_BYTES); const slot *t = n->s <= 128 ? tile_of(n->x + 1, n->z + 1) : NULL; int s = O[i].sh; float x0 = floorf((n->x + 1 + HALF) / 128) * 128 - HALF, z0 = floorf((n->z + 1 + HALF) / 128) * 128 - HALF; bool near = s >= S_TERRAIN_OPEN && s < S_TERRAIN_MID, mid = s == S_TERRAIN_MID || s == S_TERRAIN_MID + 1;
+		float D[8] = { n->x, n->z, n->s / GRID, (float)(16 << n->l) * 2.1f, x0, z0, 0, 0 }, Q[4] = { x0, z0, t ? 1 : 0, 0 }; gfx_use(s); gfx_bind(17, t ? t->t : flat_tile());
 		int cx = clampi((int)((n->x + n->s * .5f + HALF) / 16), 0, 255), cz = clampi((int)((n->z + n->s * .5f + HALF) / 16), 0, 255), wf = 0, ws = 0, st = maxi(1, (int)(n->s / 16)); int bx = clampi((int)((n->x + HALF) / 16), 0, 255), bz = clampi((int)((n->z + HALF) / 16), 0, 255), sk = maxi(1, st / 4); (void)cx; (void)cz;
 		for (int y = bz; y < bz + st; y += sk) for (int x = bx; x < bx + st; x += sk) { int q = wild[(y & 255) * 256 + (x & 255)]; wf += q == 1; ws += q == 2; }
 		int e = ws > wf ? 7 : 6; gfx_bind(6, TX.ga[e]);
@@ -150,6 +218,13 @@ void terrain_draw(const view *v)
 		else { gfx_bind(8, TX.roads); gfx_bind(9, TX.ga[1]); gfx_bind(10, TX.info); }
 		(void)mid; gfx_vs(VS_D, D, 2); gfx_ps(PS_Q, Q, 1); gfx_draw_idx(grid_i, grid_n);
 	}
+}
+// What will be drawn after the next metres, forward or back, is worked out before it is needed
+static void nets_ahead(v3 p, bool wait)
+{
+	static v3 at = { 1e9f, 0, 0 }; if (!fresh && !wait && fabsf(p.x - at.x) + fabsf(p.z - at.z) < 2) return;
+	at = p; fresh = false; asks++; static const float R[3] = { 1, 1.2f, .85f }; for (int r = 0; r < 3; r++) { soon.k = 0; soon.reach = R[r]; split(&soon, -HALF, -HALF, 8, p); for (int i = 0; i < soon.k; i++) net_ask(soon.n[i].x, soon.n[i].z, soon.n[i].l); }
+	if (wait) for (int i = 0; i < NETS; i++) job_wait(&W[i].j);
 }
 // ---- land and town beyond the map
 static u32 hz_v, hz_i, bx_v, bx_n; static int hz_n; typedef struct { int first, n; v3 lo, hi; } patch; static patch BP[64];

@@ -43,7 +43,7 @@ typedef struct { u8 loc, fmt, stream, off; } vin; typedef struct { const char *v
 #define PART_A { 0, VF_S4N, 0, 0 }, { 1, VF_B4N, 0, 8 }, { 2, VF_UB4N, 0, 12 }, { 3, VF_UB4N, 0, 16 }, { 4, VF_S2N, 0, 20 }
 #define FARTREE { 0, VF_F4, 0, 0 }, { 1, VF_UB4N, 0, 16 }, { 2, VF_F1, 0, 20 }
 static const layout layouts[] = {      // the first whose name begins the shader's
-	{ "terrain", { 8 }, false, 1, { { 0, VF_F2, 0, 0 } } },
+	{ "terrain", { 32 }, false, 5, { { 0, VF_F2, 0, 0 }, { 1, VF_S4N, 0, 8 }, { 2, VF_S2N, 0, 16 }, { 3, VF_UB4, 0, 20 }, { 4, VF_US4N, 0, 24 } } },
 	{ "wall_inst", { 24, 32 }, true, 6, { BUILD_A, PROP_I } }, { "wall", { 24 }, false, 4, { BUILD_A } }, { "far_wall", { 24 }, false, 4, { BUILD_A } },
 	{ "pane", { 24 }, false, 5, { { 0, VF_S4N, 0, 0 }, { 1, VF_B4N, 0, 8 }, { 2, VF_UB4N, 0, 12 }, { 3, VF_US2N, 0, 16 }, { 4, VF_UB4N, 0, 20 } } }, { "shop", { 24 }, false, 5, { { 0, VF_S4N, 0, 0 }, { 1, VF_B4N, 0, 8 }, { 2, VF_UB4N, 0, 12 }, { 3, VF_US2N, 0, 16 }, { 4, VF_UB4N, 0, 20 } } },
 	{ "deco", { 24 }, false, 4, { { 0, VF_S4N, 0, 0 }, { 1, VF_UB4, 0, 8 }, { 2, VF_UB4N, 0, 12 }, { 3, VF_F2, 0, 16 } } },

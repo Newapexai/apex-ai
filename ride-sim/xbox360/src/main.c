@@ -55,7 +55,7 @@ int game_main(void)
 	while (!leaving) {
 		double t0 = now_s(); float dt = (float)(t0 - last); last = t0; float n60 = roundf(dt * 60); if (n60 >= 1 && fabsf(dt * 60 - n60) < .3f) dt = n60 / 60; float real = dt; dt = clampf(dt, .001f, .1f); ui_fps = lerpf(ui_fps, 1 / maxf(real, .001f), .1f);
 		if (arriving) {      // the first pictures of a place wait until it is there
-			ground_stream(me.pos, false); chunks_stream(me.pos, false); grass_stream(me.pos, false); bool busy = ground_busy() || chunks_busy() || grass_busy(); if (busy && now_s() - arrive_t < 40) { ui_loading(-1, PLACE_NAME[at_place]); sleep_ms(5); last = now_s(); sound_tick(&me, &in, .03f, 0); continue; }
+			ground_stream(me.pos, false); chunks_stream(me.pos, false); grass_stream(me.pos, false); bool busy = ground_busy() || nets_busy() || chunks_busy() || grass_busy(); if (busy && now_s() - arrive_t < 40) { ui_loading(-1, PLACE_NAME[at_place]); sleep_ms(5); last = now_s(); sound_tick(&me, &in, .03f, 0); continue; }
 			arriving = false; log_line("%s ready after %.1f s", PLACE_NAME[at_place], now_s() - arrive_t); ride_place(&me, me.pos.x, me.pos.z, me.yaw); near_at = V2(1e9f, 0); cam_snap(); snap(); sky.expo = 0; last = now_s();
 		}
 		pad_read(&p); bool frozen = guide_open() || !p.on; if (game_state == ST_RIDE && (frozen || p.hit & B_START)) pause_(); else if (!frozen) ui_input(&p, dt); if (arriving) continue;

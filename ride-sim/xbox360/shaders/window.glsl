@@ -3,34 +3,29 @@
 //@variant shop SHOP
 //@nights
 #define LIT
+#define WALLS
 #define SH_FAR
 #include "common.glsl"
 //@vs
 #include "vs.glsl"
 layout(location = 0) in vec4 a_p; layout(location = 1) in vec4 a_n; layout(location = 2) in vec4 a_t; layout(location = 3) in vec2 a_uv; layout(location = 4) in vec4 a_c;
-#ifdef DARK
-layout(binding = 16) uniform sampler2D heightT;
-#endif
-layout(location = 0) out vec3 wp; layout(location = 1) out vec4 nrm; layout(location = 2) out vec3 tan_; layout(location = 3) out vec3 bit_; layout(location = 4) out vec3 tint; layout(location = 5) out vec2 uv; layout(location = 6) out vec4 cell;
+layout(location = 0) out vec3 wp; layout(location = 1) out vec3 nrm; layout(location = 2) out vec3 tan_; layout(location = 3) out vec3 bit_; layout(location = 4) out vec3 tint; layout(location = 5) out vec2 uv; layout(location = 6) out vec4 cell;
 void main() {
 	vec3 p = a_p.xyz * D[0].w + D[0].xyz, n = a_n.xyz; float s = a_p.w < 0.0 ? -1.0 : 1.0;
 	vec3 r = normalize(cross(abs(n.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0), n)), q = cross(n, r); float a = a_n.w * 3.1415926; vec3 t = cos(a) * r + sin(a) * q;
-	wp = p; nrm = vec4(n, 1.0); tan_ = t; bit_ = cross(n, t) * s; tint = a_t.rgb * a_t.rgb; light(p, p + n * 0.06); uv = a_uv; cell = vec4(a_c.xy * 6.375, a_c.z, floor(a_c.w * 255.0 + 0.5));
-#ifdef DARK
-	nrm.w = exp2(-max(p.y - F[8].x - F[8].y * textureLod(heightT, (p.xz + 2048.5) / 4096.0, 0.0).r - 6.0, 0.0) * 0.33);
-#endif
+	wp = p; nrm = n; tan_ = t; bit_ = cross(n, t) * s; tint = a_t.rgb * a_t.rgb; light(p, p + n * 0.06); uv = a_uv; cell = vec4(a_c.xy * 6.375, a_c.z, floor(a_c.w * 255.0 + 0.5));
 	// the pane lies millimetres before its wall, too little for the depth of a point far off: nearer along the line of sight, its place on the picture stays the same
 	vec3 e = CAM - p; float d = length(e); gl_Position = project(p + e * min(0.001 + 0.012 / max(d, 0.1) + d * 2e-6, 0.2));
 }
 //@ps
 #include "ps.glsl"
-layout(location = 0) in vec3 wp; layout(location = 1) in vec4 nrm; layout(location = 2) in vec3 tan_; layout(location = 3) in vec3 bit_; layout(location = 4) in vec3 tint; layout(location = 5) in vec2 uv; layout(location = 6) in vec4 cell;
+layout(location = 0) in vec3 wp; layout(location = 1) in vec3 nrm; layout(location = 2) in vec3 tan_; layout(location = 3) in vec3 bit_; layout(location = 4) in vec3 tint; layout(location = 5) in vec2 uv; layout(location = 6) in vec4 cell;
 layout(binding = 1) uniform sampler2D noiseT;
 #ifndef SHOP
 layout(binding = 2) uniform sampler2D winT;      // rgb frame, a glass; six kinds in cells of 512 with a rim of 16
 #endif
 void main() {
-	vec3 v = CAM - wp; float d = length(v); v /= d; vec3 N = nrm.xyz, T = tan_, B = bit_; vec2 size = max(cell.xy, vec2(0.3)); float rn = cell.z;
+	vec3 v = CAM - wp; float d = length(v); v /= d; vec3 N = nrm, T = tan_, B = bit_; vec2 size = max(cell.xy, vec2(0.3)); float rn = cell.z;
 	// the pane stands back in the wall: the ray reaches it or hits the reveal first
 	float rz = max(dot(v, N), 0.05); vec2 dir = -vec2(dot(v, T), dot(v, B)) / rz / size; float lz = max(dot(LDIR, N), 0.02); vec2 back = vec2(dot(LDIR, T), dot(LDIR, B)) / lz / size;
 #ifdef FARW
@@ -69,5 +64,5 @@ void main() {
 #endif
 	vec3 n = normalize(N + T * wv.x + B * wv.y); sp = mix(0.5, 0.75, gl);
 	alb = mix(alb, vec3(0.52, 0.50, 0.47) * (1.0 - 3.2 * dd), rev); ro = mix(ro, 0.85, rev); n = mix(n, rn3, rev); ao = mix(1.0, 0.7, rev); glow *= (1.0 - rev) * EXPO;
-	frag = vec4(surface(alb, 0.0, n, ro, ao, sp, wp, v, shadow(), glow, nrm.w), 1.0);
+	frag = vec4(surface(alb, 0.0, n, ro, ao, sp, wp, v, shadow(), glow, LOW), 1.0);
 }

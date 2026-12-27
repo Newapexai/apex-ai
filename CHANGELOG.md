@@ -1,12 +1,25 @@
 # Changelog
 
+## Riding simulator for the Xbox 360, 1.4 (`ride-sim/xbox360/`)
+
+Version 1.3 still flashed on the console. "Test: hide" showed where: with the ground left out it stops. So the suspect of 1.3, numbers sent twice, was not the cause.
+
+- The shape of the ground was read by the chip itself: its corner program took nine readings from textures for every corner. With a few of the heights misread, the
+  model of the chip draws the same posts as the photo from the console. Why the console misreads them is not known, so nothing asks it to any more: the
+  processor works out every square of ground, 33 x 33 corners, ahead of the ride, and hands it over finished, as houses and trees always were.
+- Walls and windows at night read the height of the street in the same way. Their pixel programs do it now, from a picture a sixteenth of the size.
+- `tools/shaders.py` refuses a corner program that reads a texture.
+- The picture is the same as before: on a PC the two versions differ by a tenth of a grey step on average.
+- `host/compare.c` looked for the lists of trees and grass where version 1.2 had them, and so reported differences in 1.3 that were not there.
+- Not yet run on a real console in this version. The frame rate is still not known.
+
 ## Riding simulator for the Xbox 360, 1.3 (`ride-sim/xbox360/`)
 
 Version 1.2 ran on a real console: the strips and spikes of 1.1 were gone, but wrong posts and black bands flashed in the street.
 
 - Every draw of repeated things (poles, signs, trunks, leaves, grass, tree shadows) began by sending the chip its numbers twice, first with the last thing's list of
-  places and then with its own. A console may still show the first. Each group of numbers now goes out once a draw. It is the strongest suspect, not a proven
-  cause: no emulator shows the fault.
+  places and then with its own. A console may still show the first. Each group of numbers now goes out once a draw. This was a suspect only, and version 1.4
+  found another cause.
 - Numbers that were zero from the start were never sent, and the dashboard's could stay in their place. Now all are sent at the first draw.
 - What the loading threads write is in memory before they say so, and the lists of one picture no longer share pages of the chip's cache.
 - Window panes flickered into their walls. Seen on a PC too, and fixed.

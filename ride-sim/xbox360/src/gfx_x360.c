@@ -19,8 +19,8 @@ static u32 out_w = SCREEN_W, out_h = SCREEN_H, pic_y, pic_h = SCREEN_H; static b
 static volatile u32 *clocks; static u32 done; static float gpu_ms; static int state_now = -1;
 static void ok(NTSTATUS s, const char *what) { if (!NT_SUCCESS(s)) die("%s failed: 0x%08X", what, (unsigned)s); }
 // The chip takes constants, and the places of vertices, in groups. A group written twice between two draws, first with one new thing and then with another, may
-// still show a console's draw the state in between, which no emulator does: in version 1.2 each draw of repeated things (poles, trunks, leaves, tree shadows) began
-// that way, and wrong posts and black bands flashed on the screen: the strongest suspect, not proven. So everything is collected here and ready() sends each group that differs once.
+// still show a console's draw the state in between, which no emulator does. Version 1.2 did that. It was not what made posts flash there (ground.c, net_run), but
+// it is a risk for nothing: everything is collected here and ready() sends each group that differs once.
 // A mesh and its list of places are streams 0 and 3, as streams 0 to 2 are one group.
 static const u8 STREAM[2] = { 0, 3 }; static struct { u32 a, n; bool due; } place_of[2];
 typedef struct { float chip[256][4], game[VS_ALL][4]; bool due[64], any; int all, lo, hi, lit0, litn; } side; static side V __attribute__((aligned(16))) = { .all = VS_ALL }, P __attribute__((aligned(16))) = { .all = PS_ALL };
@@ -43,7 +43,7 @@ static St *stage(const XsdkBuiltShader *b, const char *vs, int row)
 		static const u8 F[] = { XSDK_VERTEX_FLOAT1, XSDK_VERTEX_FLOAT2, XSDK_VERTEX_FLOAT3, XSDK_VERTEX_FLOAT4, XSDK_VERTEX_UBYTE4N, XSDK_VERTEX_BYTE4N, XSDK_VERTEX_UBYTE4, XSDK_VERTEX_USHORT2N, XSDK_VERTEX_SHORT2N, XSDK_VERTEX_SHORT2, XSDK_VERTEX_USHORT4N, XSDK_VERTEX_SHORT4N };
 		const layout *l = layout_of(vs, row); XsdkVertexElement e[8]; memset(e, 0, sizeof e); u32 st[XSDK_VERTEX_STREAMS] = { 0 }; for (int i = 0; i < 2; i++) st[STREAM[i]] = l->stride[i];
 		for (int k = 0; k < l->n; k++) { vin v = l->v[k]; e[k] = (XsdkVertexElement){ .usage = v.loc == 0 ? XSDK_USAGE_POSITION : v.loc == 1 ? XSDK_USAGE_COLOR : XSDK_USAGE_TEXCOORD, .usage_index = v.loc < 2 ? 0 : v.loc - 2u, .format = F[v.fmt], .stream = STREAM[v.stream], .offset_bytes = v.off, .per_instance = per_instance(l, k) }; }
-		ok(xsdk_shader_set_vertex_layout(&s->sh, e, (u32)l->n, st), vs); if (shader_rows[row].vn) ok(xsdk_shader_move_textures(&s->sh, VT_SLOT), "vertex textures");
+		ok(xsdk_shader_set_vertex_layout(&s->sh, e, (u32)l->n, st), vs);
 	}
 	return s;
 }
@@ -125,7 +125,6 @@ static void ready(void)
 	static const float first_corner[4];
 	if (vs_new) { vs_new = false; xsdk_gpu_set_shaders(&v->sh, &p->sh); own(&V, v); own(&P, p); if (v->sh.instanced && v->lit0 != (int)v->sh.instance_constant + 1) want(&V, (int)v->sh.instance_constant + 1, first_corner, 1); if (v->litn) want(&V, v->lit0, v->lit[0], v->litn); if (p->litn) want(&P, p->lit0, p->lit[0], p->litn); }
 	settle(&V); settle(&P); for (int i = 0; i < 2; i++) if (place_of[i].due) { place_of[i].due = false; xsdk_gpu_set_vertices(STREAM[i], place_of[i].a, place_of[i].n); }
-	for (int i = 0; i < r->vn; i++) bind(VT_SLOT + i, bound[r->vb[i]]);
 	for (int i = 0; i < r->pn; i++) bind(i, bound[r->pb[i]]);
 	gfx_st.draws++;
 }

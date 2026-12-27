@@ -1,4 +1,4 @@
-DURLESTI RIDE for the Xbox 360, version 1.3
+DURLESTI RIDE for the Xbox 360, version 1.4
 ===========================================
 
 An electric riding simulator, seen through an action camera. Three machines

@@ -44,5 +44,11 @@ static int crew; void jobs_start(int n)
 }
 void job_put(job *j) { if (!crew) { j->run(j); j->state = J_DONE; return; } pthread_mutex_lock(&jm); j->next = NULL; __atomic_store_n(&j->state, J_WAITING, __ATOMIC_RELAXED); if (tail) tail->next = j; else head = j; tail = j; pthread_cond_signal(&jc); pthread_mutex_unlock(&jm); }
 void job_wait(job *j) { pthread_mutex_lock(&jm); while (job_state(j) == J_WAITING || job_state(j) == J_RUNNING) { pthread_cond_wait(&jd, &jm); stand_by(); } pthread_mutex_unlock(&jm); }
+void job_now(job *j)      // needed at once: done here if no worker has begun it
+{
+	pthread_mutex_lock(&jm); if (job_state(j) != J_WAITING) { pthread_mutex_unlock(&jm); job_wait(j); return; }
+	job **p = &head, *b = NULL; while (*p != j) { b = *p; p = &b->next; } *p = j->next; if (tail == j) tail = b; __atomic_store_n(&j->state, J_RUNNING, __ATOMIC_RELAXED); busy++; pthread_mutex_unlock(&jm);
+	j->run(j); pthread_mutex_lock(&jm); busy--; __atomic_store_n(&j->state, J_DONE, __ATOMIC_RELEASE); pthread_cond_broadcast(&jd); pthread_mutex_unlock(&jm);
+}
 void job_wait_all(void) { pthread_mutex_lock(&jm); while (head || busy) { pthread_cond_wait(&jd, &jm); stand_by(); } pthread_mutex_unlock(&jm); }
 void jobs_wake(void) { pthread_cond_broadcast(&jd); }      // so that whoever waits for a job looks whether one has failed

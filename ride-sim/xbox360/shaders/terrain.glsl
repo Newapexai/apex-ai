@@ -15,30 +15,26 @@
 #include "common.glsl"
 //@vs
 #include "vs.glsl"
-layout(location = 0) in vec2 a_g;
-layout(binding = 16) uniform sampler2D heightT;
-#ifndef FAR
-layout(binding = 17) uniform sampler2D tileT;
-layout(binding = 29) uniform sampler2D noiseT;
-#endif
+// from src/ground.c, net_run(). Each corner carries what it needs twice: at its own place, and at the corner of the net twice as wide to which it moves with distance
+layout(location = 0) in vec2 a_h;      // height of the land
+layout(location = 1) in vec4 a_s;      // its slope, quarters
+layout(location = 2) in vec2 a_d;      // kerbs, holes and roughness on top, quarter metres
+layout(location = 3) in vec4 a_g;      // which corner, across and down
+layout(location = 4) in vec4 a_b;      // two slow noises
 layout(location = 0) out vec4 wp; layout(location = 1) out vec4 nd;
 #ifdef NEAR
 layout(location = 2) out vec4 uv; layout(location = 3) out vec4 tw; layout(location = 4) out vec4 low; layout(location = 5) out vec4 big;
 #endif
-float h_at(vec2 q) { return F[8].x + F[8].y * textureLod(heightT, (q + 2048.5) / 4096.0, 0.0).r; }
 void main() {
-	// D0: corner x z, size, range; D1: tile corner x z, 1 with a tile, grid step
-	vec2 g = floor(a_g * 32.0 + 0.5) / 32.0, xz = D[0].xy + g * D[0].z; float d = distance(xz, LOD), m = sat((d / D[0].w - 0.72) / 0.24); xz -= fract(g * 16.0) * 2.0 / 32.0 * D[0].z * m;
-	float h = h_at(xz), e = D[1].w;
-	vec3 n = normalize(vec3(h_at(xz - vec2(e, 0.0)) - h_at(xz + vec2(e, 0.0)), 2.0 * e, h_at(xz - vec2(0.0, e)) - h_at(xz + vec2(0.0, e))));
+	// D0: corner x z, step of the net, range; D1: tile corner x z
+	vec2 xz = D[0].xy + a_g.xy * D[0].z; float d = distance(xz, LOD), m = sat((d / D[0].w - 0.72) / 0.24); xz -= fract(a_g.xy * 0.5) * 2.0 * D[0].z * m;
+	float h = mix(a_h.x, a_h.y, m); vec2 s = mix(a_s.xy, a_s.zw, m) * 4.0; vec3 n = normalize(vec3(-s.x, 1.0, -s.y));
 #ifndef FAR
-	float mf = 1.0 - smoothstep(110.0, 150.0, d); vec2 tu = ((xz - D[1].xy) / 128.0 * 508.0 + 2.0) / 512.0; vec4 t = textureLod(tileT, tu, 0.0); vec2 q = (t.rg * 255.0 - 128.0) * 0.025;
-	float off = mix(1.0, (1.0 - smoothstep(-0.2, 0.15, q.x)) * (1.0 - smoothstep(-0.2, 0.2, q.y)), D[1].z);
-	h += mf * ((t.b * 0.30 - 0.13) * D[1].z + (textureLod(noiseT, xz / 16.0, 0.0).a - 0.5) * 0.07 * off);
+	h += (1.0 - smoothstep(110.0, 150.0, d)) * mix(a_d.x, a_d.y, m) * 0.25;
 #endif
 #ifdef NEAR
 	// Slow noise and everything that follows from it alone is worked out here, at every corner of the net (half a metre to a metre apart)
-	vec2 r = xz - D[0].xy; float b = textureLod(noiseT, xz / 178.0, 0.0).r; float m5 = textureLod(noiseT, xz / 103.0, 0.0).g - 0.5; uv = vec4(r / 2.0, fract(D[0].xy / 3.0) + r / 3.0); tw = vec4(tu, (xz + 2048.0) / 4096.0);
+	vec2 r = xz - D[0].xy, tu = ((xz - D[1].xy) / 128.0 * 508.0 + 2.0) / 512.0; float b = mix(a_b.x, a_b.y, m), m5 = mix(a_b.z, a_b.w, m) - 0.5; uv = vec4(r / 2.0, fract(D[0].xy / 3.0) + r / 3.0); tw = vec4(tu, (xz + 2048.0) / 4096.0);
 	low = m5 * vec4(0.25, 0.8, 0.75, 1.3333) + vec4(0.63 + 0.7 * b, -0.5, -0.75, -1.1667); big = vec4(m5, sqrt(0.82 + 0.36 * b), fract(D[0].xy / 47.4) + r / 47.4);
 #else
 	float b = d;

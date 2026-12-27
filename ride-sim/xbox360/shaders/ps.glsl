@@ -40,8 +40,14 @@ float shadow() {
 #endif
 	return a;
 }
-#ifdef DARK
+#ifndef DARK
+#define LOW 1.0
+#else
 layout(binding = 11) uniform sampler2D lampT;
+#ifdef WALLS
+layout(binding = 16) uniform sampler2D heightT;      // the light of street lamps fades above the lamps
+#define LOW exp2(-max(wp.y - P[13].y - P[13].z * textureLod(heightT, wp.xz * (1.0 / 4096.0) + 0.5, 0.0).r - 6.0, 0.0) * 0.33)
+#endif
 // street lamps from a baked map, the machine's own lamp and its brake light
 vec3 lamps(vec3 p, vec3 n, float over, out vec3 dir, out vec3 beam) {
 	vec3 c = textureLod(lampT, p.xz * (1.0 / 4096.0) + 0.5, 0.0).rgb, s = c * c * (P[13].x * over);

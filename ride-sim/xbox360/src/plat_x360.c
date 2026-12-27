@@ -73,6 +73,6 @@ static void still(void) { static const INPUT_VIBRATION v; for (u32 i = 0; i < 4;
 int game_main(void);
 int main(void)
 {
-	log_line("Durlesti Ride 1.3"); first = pthread_self(); (void)xsdk_thread_move(0); watch_faults(); xsdk_on_terminate(still); int r = game_main(); silent = true; still();
+	log_line("Durlesti Ride 1.4"); first = pthread_self(); (void)xsdk_thread_move(0); watch_faults(); xsdk_on_terminate(still); int r = game_main(); silent = true; still();
 	if (feeder) { XsdkAudioStats a; xsdk_audio_stats(&a); log_line("sound: %u pieces played, %u missed", (unsigned)a.played, (unsigned)a.silent); (void)xsdk_audio_close(); const int64_t t = -20000000; (void)NtWaitForSingleObjectEx(feeder, USER_MODE, 0, &t); (void)NtClose(feeder); } return r;
 }
