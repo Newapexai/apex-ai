@@ -15,8 +15,8 @@ void main() {
 	// nearest of eight baked views, without atan: the angle to the view on a square, then straightened
 	float s = max(abs(v.x), abs(v.y)), t = min(abs(v.x), abs(v.y)) / s, a8 = t * (1.0 + 0.273 * (1.0 - t)) * 0.125; float a = abs(v.x) < abs(v.y) ? a8 : 0.25 - a8; a = v.y < 0.0 ? 0.5 - a : a; a = v.x < 0.0 ? -a : a;
 	float k = floor(fract(a - i_b.z + 1.0) * 8.0 + 0.5); k -= 8.0 * step(7.5, k);
-	vec3 p = i_a.xyz + vec3(r.x, 0.0, r.y) * ((q.x - 0.5) * i_w) + vec3(0.0, q.y * i_a.w, 0.0); p = keep <= 0.0 ? CAM : p;
-	wp = p; uv = vec4((k + q.x) / 8.0, (floor(i_b.w * 255.0 + 0.5) + 1.0 - q.y) / 20.0, keep, 1.0 + 0.5 * smoothstep(150.0, 700.0, d) + float(gl_InstanceIndex) * 0.0); ax = vec4(r, v); c4 = vec4(0.86 + 0.30 * vec3(i_b.y, i_b.y * 0.75 + 0.12, 0.3), 0.0); light(p, p + SUN * 1.5); gl_Position = project(p);
+	vec3 p = i_a.xyz + vec3(r.x, 0.0, r.y) * ((q.x - 0.5) * i_w) + vec3(0.0, q.y * i_a.w, 0.0);
+	wp = p; uv = vec4((k + q.x) / 8.0, (floor(i_b.w * 255.0 + 0.5) + 1.0 - q.y) / 20.0, keep, 1.0 + 0.5 * smoothstep(150.0, 700.0, d) + float(gl_InstanceIndex) * 0.0); ax = vec4(r, v); c4 = vec4(0.86 + 0.30 * vec3(i_b.y, i_b.y * 0.75 + 0.12, 0.3), 0.0); light(p, p + SUN * 1.5); gl_Position = keep <= 0.0 ? GONE : project(p);
 }
 //@ps
 #include "ps.glsl"

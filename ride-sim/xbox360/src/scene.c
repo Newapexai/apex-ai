@@ -1,11 +1,14 @@
 // One picture: shadows, the world, then the lens. The 3D picture's size follows the chip's time so that 30 pictures a second hold.
 #include "game.h"
-enum { SIZES = 7, SH = 1024 }; static const s16 SIZE[SIZES][2] = { { 1280, 720 }, { 1216, 688 }, { 1152, 648 }, { 1088, 616 }, { 1024, 576 }, { 960, 544 }, { 896, 504 } }; int scene_size = 1; int scene_skip;      // for tests: parts to leave out
-float scene_scale = .95f;
+// Widths in steps of 160: only at those does the chip's coarse depth buffer work, and nothing else spares it the shading of what is hidden (xsdk_gpu_hiz_fits)
+// The chip's coarse depth test, the only thing that spares hidden pixels, works for widths of whole 160s. BACK held while the game loads takes the others, without it
+enum { SIZES = 4, SH = 1024 }; static const s16 WIDE[2][SIZES][2] = { { { 1280, 720 }, { 1120, 632 }, { 960, 544 }, { 800, 448 } }, { { 1248, 704 }, { 1088, 616 }, { 928, 528 }, { 768, 432 } } }, (*SIZE)[2] = WIDE[0]; int scene_size = 1; int scene_skip;      // for tests: parts to leave out
+float scene_scale = .875f;
 static tex col[SIZES], dep[SIZES], shc; static xf was; static bool have_was; static u32 net_v, net_i; enum { NX = 48, NY = 27 };
 typedef struct { tex t; float half, range; v3 c, dir; float row[3][4]; bool made; } smap; static smap M[3] = { { .half = 5.5f, .range = 60 }, { .half = 56, .range = 400 }, { .half = 220, .range = 1500 } }; static float F[VS_D][4], P[32][4];
 void scene_open(void)
 {
+	pad held; pad_read(&held); if (held.down & B_BACK) SIZE = WIDE[1]; log_line("coarse depth %s", SIZE == WIDE[0] ? "on" : "off, BACK was held");
 	tex mem = tex_new(FMT_COLOR, 1280, 832, 1, TX_CLAMP | TX_NOTILE, 0), md = tex_new(FMT_DEPTH, 1280, 736, 1, TX_CLAMP | TX_POINT, 0); (void)TX_NOTILE;
 	for (int i = 0; i < SIZES; i++) { col[i] = tex_share(mem, SIZE[i][0], SIZE[i][1]); dep[i] = tex_share(md, SIZE[i][0], SIZE[i][1]); } shc = tex_share(mem, SH, SH);
 	for (int i = 0; i < 3; i++) TX.sh[i] = M[i].t = tex_new(FMT_DEPTH, SH, SH, 1, TX_CLAMP | TX_POINT, 0);
@@ -30,8 +33,8 @@ static void shadow(int k, v3 c, bool on)
 }
 bool scene_fit(float ms, float dt)
 {
-	static float avg, hold, calm; if (ms <= 0) return false; avg = avg <= 0 ? ms : lerpf(avg, ms, minf(dt * 4, 1)); hold -= dt; int was_ = scene_size; calm = avg < 24.5f ? calm + dt : 0; if (hold > 0) return false;
-	if (avg > 31) { if (scene_size < SIZES - 1) scene_size = mini(scene_size + (avg > 37 ? 2 : 1), SIZES - 1); else if (detail > .5f) detail -= .125f; else return false; hold = .7f; avg = 0; }
+	static float avg, hold, calm; if (ms <= 0) return false; avg = avg <= 0 ? ms : lerpf(avg, ms, minf(dt * 4, 1)); hold -= dt; int was_ = scene_size; calm = avg < 21.5f ? calm + dt : 0; if (hold > 0) return false;
+	if (avg > 31) { if (scene_size < SIZES - 1) scene_size = mini(scene_size + (avg > 45 ? 2 : 1), SIZES - 1); else if (detail > .5f) detail -= .125f; else return false; hold = .7f; avg = 0; }
 	else if (calm > 4 && (detail < 1 || scene_size > 0)) { if (detail < 1) detail = minf(detail + .125f, 1); else scene_size--; hold = 1.5f; calm = 0; avg = 0; }
 	return scene_size != was_;
 }

@@ -23,7 +23,7 @@ static struct { u32 slot, thunk, ordinal; char name[64]; long calls; } imp[256];
 enum { PAGE = 4096, HEAP = 0x40000000, STACKS = 0x70000000, PCR = 0x80010000, KDATA = 0x80100000, OBJECTS = 0x80200000, PHYS = 0xA0000000, REGS = 0x7FC80000, RETURN = 0x80300000, SPRINGS = 0x83000000 };
 static bool called; static volatile bool tick;      // after a call the processor stops and goes on at once; the tick lets others have their turn. Only at a call or a look at the clock: a stop asked for from outside can make Unicorn do an instruction twice
 // ---- settings
-static double o_scale = 0.2, o_seconds = 60, o_real = 1e9, o_gpu_ms = 3; static u32 o_w = 1280, o_h = 720, o_inter, o_wide = 1, o_frames = 200, o_hang = 0, o_guide = 0, o_trace = 0, o_mem = 0, o_crash = 0, o_odd = 0, o_sd_view = 1; static char *o_pad = "";
+static double o_scale = 0.2, o_seconds = 60, o_real = 1e9, o_gpu_ms = 3; static u32 o_w = 1280, o_h = 720, o_inter, o_wide = 1, o_frames = 200, o_hang = 0, o_guide = 0, o_trace = 0, o_held = 0, o_mem = 0, o_crash = 0, o_odd = 0, o_sd_view = 1; static char *o_pad = "";
 // ---- time: the PC's clock slowed down, and pushed on when everything waits
 static double skew; static double host(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (double)t.tv_sec + (double)t.tv_nsec * 1e-9; }
 static double t0; static double now(void) { return (host() - t0) * o_scale + skew + 100; }
@@ -56,6 +56,7 @@ static int thread_new(u32 stack, u32 pc, u32 r3, u32 r4)
 // ---- the graphics chip: runs the command ring and looks at every command
 static u32 R[0x8000], ring_phys, ring_n, rptr, wptr, rptr_back; static long draws, resolves, packets, dwords, swaps, frames_draws; static double gpu_free_at; static u32 vs_at, vs_n, ps_at, ps_n; static u32 op_seen[128];
 static u32 g(u32 phys) { return rd(PHYS + phys); }
+#include "xenos.c"
 static bool ucode(u32 at, u32 n, int stage)      // vertex and texture fetches of a shader against the constants set now
 {
 	if (!gpu_owns(at, n * 4) || !n) { problem("draw with a %s shader at %08X, %u words, that isn't in memory", stage ? "pixel" : "vertex", at, n); return false; }
@@ -75,12 +76,12 @@ static void draw_check(u32 init, u32 base, u32 size, bool dma)
 	draws++; frames_draws++; u32 mode = R[0x2208] & 7, n = init >> 16, split = R[0x0D00], pg = R[0x2180]; u32 vr = (pg & 0xFF) + 1, pr = (pg >> 8 & 0xFF) + 1;
 	if (dma) { u32 a = base & 0x1FFFFFFF, by = n * (init >> 11 & 1 ? 4 : 2); if (!gpu_owns(a & ~3u, by)) problem("indices at %08X, %u bytes, aren't in the game's memory", a, by); (void)size; }
 	if (vr > (split >> 12 & 0xFF) && !(pg & 0x80)) problem("vertex shader with %u registers, share %u", vr, split >> 12 & 0xFF); if (pr > (split >> 4 & 0xFF) && !(pg & 0x8000)) problem("pixel shader with %u registers, share %u", pr, split >> 4 & 0xFF);
-	if (vs_n) ucode(vs_at, vs_n, 0);
+	if (vs_n) ucode(vs_at, vs_n, 0); chip(init, base, dma);
 	if (mode == 6) { resolves++; u32 d = R[0x2319] & 0x1FFFFFFF, p = R[0x231A], pitch = p & 0x3FFF, hgt = p >> 16 & 0x3FFF, fmt = R[0x231B] >> 7 & 0x3F; u32 bpp = fmt == 26 || fmt == 32 ? 8 : 4; u32 c = R[0x2318]; if ((c >> 20 & 3) != 3) { if (!pitch || !gpu_owns(d & ~0xFFFu, pitch * (hgt ? hgt : 1) * bpp)) problem("a picture is copied to %08X, %ux%u, outside the game's memory (copy control %08X)", d, pitch, hgt, c); } return; }
 	if (ps_n && mode == 4) ucode(ps_at, ps_n, 1);
 }
 static void run(u32 phys, u32 n, int deep);
-static void put(u32 r, u32 v) { if (r >= 0x8000) { problem("command writes register %X", r); return; } R[r] = v; if (r == 0x0A31) R[r] = 0; }
+static void put(u32 r, u32 v) { if (r >= 0x8000) { problem("command writes register %X", r); return; } R[r] = v; note(r, v, 0); if (r == 0x0A31) R[r] = 0; }
 static u32 one(u32 (*at)(u32), u32 left, int deep)
 {
 	u32 h = at(0), t = h >> 30; packets++; if (t == 2) return 1; u32 n = (h >> 16 & 0x3FFF) + 1; if (n + 1 > left) { problem("command %08X goes past the end of its buffer (%u left)", h, left); return left; }
@@ -92,8 +93,8 @@ static u32 one(u32 (*at)(u32), u32 left, int deep)
 	case 0x21: { u32 r = at(1) & 0x1FFF; put(r, (R[r] & at(2)) | at(3)); break; }
 	case 0x22: { u32 i = at(2); draw_check(i, n > 2 ? at(3) : 0, n > 3 ? at(4) : 0, (i >> 6 & 3) == 0); break; }
 	case 0x36: draw_check(at(1), 0, 0, false); break;
-	case 0x27: { u32 a = at(1), s = at(2); if (a & 1) ps_at = a & ~3u, ps_n = s & 0xFFFF; else vs_at = a & ~3u, vs_n = s & 0xFFFF; if (!gpu_owns(a & ~3u, (s & 0xFFFF) * 4)) problem("shader load from %08X", a); break; }
-	case 0x2B: { if (at(1)) ps_n = 0; else vs_n = 0; break; }
+	case 0x27: { u32 a = at(1), s = at(2); if (a & 1) ps_at = a & ~3u, ps_n = s & 0xFFFF; else vs_at = a & ~3u, vs_n = s & 0xFFFF; note(LOG_VS + (a & 1), a & ~3u, s & 0xFFFF); if (!gpu_owns(a & ~3u, (s & 0xFFFF) * 4)) problem("shader load from %08X", a); break; }
+	case 0x2B: { if (at(1)) ps_n = 0; else vs_n = 0; note(LOG_VS + (at(1) != 0), 0, 0); break; }
 	case 0x2F: { u32 a = at(1) & 0x3FFFFFFF, r = 0x4000 + (at(2) & 0x7FF), c = at(3) & 0xFFF; if (!gpu_owns(a, c * 4)) { problem("constants from %08X", a); break; } if (r % 16 || c % 16) problem("loaded constants not whole groups: %X %u", r, c); for (u32 i = 0; i < c; i++) put(r + i, g(a + i * 4)); break; }
 	case 0x2D: { u32 ix = at(1), r = (ix & 0x7FF) + ((ix >> 16 & 0xFF) == 0 ? 0x4000 : (ix >> 16 & 0xFF) == 1 ? 0x4800 : (ix >> 16 & 0xFF) == 2 ? 0x4900 : (ix >> 16 & 0xFF) == 3 ? 0x4908 : 0x2000); for (u32 i = 1; i < n; i++) put(r + i - 1, at(1 + i)); break; }
 	case 0x3C: { u32 m = at(1), a = at(2), v = m & 0x10 ? (gpu_owns(a & ~3u, 4) ? g(a & ~3u) : (problem("chip waits on %08X", a), at(3))) : (a < 0x8000 ? R[a] : 0); if ((m & 7) == 3 && (v & at(4)) != at(3)) problem("chip waits for ever: %08X is %08X, wanted %08X", a, v, at(3)); break; }
@@ -127,7 +128,7 @@ static void call(u32 fn, u32 r3, u32 r4)
 	if (e || spr(UC_PPC_REG_PC) != RETURN) { problem("interrupt routine %s stopped: %s", where(fn), uc_strerror(e)); backtrace(); ended = true; } cur_th = was; uc_context_restore(uc, save);
 }
 // ---- controller: "frame:buttons[:rt[:lt[:lx[:ly]]]],..." holds from that picture on, counted from the first one of the place itself
-static void pad(u32 out) { memset(mem + out, 0, 16); static u32 n; wr(out, ++n); u32 b = 0; int rt = 0, lt = 0, lx = 0, ly = 0; for (const char *p = o_pad; *p;) { u32 f = 0, bb = 0; int a = 0, c = 0, x = 0, y = 0; sscanf(p, "%u:%x:%d:%d:%d:%d", &f, &bb, &a, &c, &x, &y); if (menu_at && (long)f <= swaps - menu_at) b = bb, rt = a, lt = c, lx = x, ly = y; p = strchr(p, ','); if (!p) break; p++; } wr16(out + 4, (u16)b); mem[out + 6] = (u8)lt; mem[out + 7] = (u8)rt; wr16(out + 8, (u16)lx); wr16(out + 10, (u16)ly); }
+static void pad(u32 out) { memset(mem + out, 0, 16); static u32 n; wr(out, ++n); u32 b = menu_at ? 0 : o_held; int rt = 0, lt = 0, lx = 0, ly = 0; for (const char *p = o_pad; *p;) { u32 f = 0, bb = 0; int a = 0, c = 0, x = 0, y = 0; sscanf(p, "%u:%x:%d:%d:%d:%d", &f, &bb, &a, &c, &x, &y); if (menu_at && (long)f <= swaps - menu_at) b = bb, rt = a, lt = c, lx = x, ly = y; p = strchr(p, ','); if (!p) break; p++; } wr16(out + 4, (u16)b); mem[out + 6] = (u8)lt; mem[out + 7] = (u8)rt; wr16(out + 8, (u16)lx); wr16(out + 10, (u16)ly); }
 // ---- files: names as the console's disk takes them, any case
 bool find(const char *in, char *out, bool make)
 {
@@ -179,7 +180,7 @@ static void kernel(int k)
 		if (a6) { wr(a6, (u32)r); wr(a6 + 4, r ? 0 : 1); } (void)arg9;
 	}
 	else if (IS("NtReadFile")) { int o = unhandle(a3); u32 got = 0; if (!o || !ob[o].f) r = 0xC0000008; else { u32 n = a9; if (a10 && rd64(a10) != ~0ull) fseeko(ob[o].f, (off_t)rd64(a10), SEEK_SET); static u8 *tmp; static u32 tn; if (n > tn) tmp = realloc(tmp, tn = n); got = (u32)fread(tmp, 1, n, ob[o].f); uc_err e = uc_mem_write(uc, a8, tmp, got); if (e) { problem("a file is read to %08X, %u bytes: %s", a8, got, uc_strerror(e)); backtrace(); } if (!got && n) r = 0xC0000011; } wr(a7, (u32)r); wr(a7 + 4, got); }
-	else if (IS("NtWriteFile")) { int o = unhandle(a3); if (!o || !ob[o].f) r = 0xC0000008; else { if (a10 && rd64(a10) != ~0ull) fseeko(ob[o].f, (off_t)rd64(a10), SEEK_SET); fwrite(mem + a8, 1, a9, ob[o].f); if (ob[o].wrote) { fflush(ob[o].f); if (!quiet) printf("  log %7.2f: %.*s", now() - 100, (int)a9, mem + a8); } wr(a7, 0); wr(a7 + 4, a9); } }
+	else if (IS("NtWriteFile")) { int o = unhandle(a3); if (!o || !ob[o].f) r = 0xC0000008; else { if (a10 && rd64(a10) != ~0ull) fseeko(ob[o].f, (off_t)rd64(a10), SEEK_SET); fwrite(mem + a8, 1, a9, ob[o].f); if (ob[o].wrote) { fflush(ob[o].f); if (!quiet) printf("  log %7.2f: %.*s", now() - 100, (int)a9, mem + a8); if (*o_first && a9 > 7 && a9 < 90) { char t[100]; snprintf(t, sizeof t, "%.*s", (int)a9, mem + a8); char *c = strstr(t, "chip: "); if (c && (t[strcspn(t, "\r\n")] = 0, !strcmp(c + 6, o_first))) o_shot = pics + 1 + o_later, *o_first = 0; } } wr(a7, 0); wr(a7 + 4, a9); } }
 	else if (IS("NtQueryFullAttributesFile")) { char p[300], q[600]; if (!path_of(a3, p)) r = 0xC000003A; else if (!find(p + 6, q, false)) r = 0xC0000034; else r = stat_of(q, a4); }
 	else if (IS("NtQueryInformationFile")) { int o = unhandle(a3); if (!o) r = 0xC0000008; else if (a7 != 34) { problem("%s class %u", name, a7); r = 0xC0000003; } else { char q[600]; if (ob[o].f) fflush(ob[o].f); if (find(ob[o].name + 6, q, false)) r = stat_of(q, a5); wr(a4, (u32)r); wr(a4 + 4, 56); } }
 	else if (IS("NtSetInformationFile")) { int o = unhandle(a3); if (a7 == 20 && o && ob[o].f) { fflush(ob[o].f); if (ftruncate(fileno(ob[o].f), (off_t)rd64(a5))) r = 0xC0000001; } else if (a7 == 13 && o) ob[o].gone = mem[a5]; else if (a7 == 10 && o) { char a[600], b[600], q[300]; u32 n = rd16(a5 + 8); if (n > 255) n = 255; memcpy(q, mem + rd(a5 + 12), n); q[n] = 0; struct stat st; if (strncasecmp(q, "game:\\", 6) || !find(ob[o].name + 6, a, false)) r = 0xC0000034; else { find(q + 6, b, true); if (!stat(b, &st) && !rd(a5)) r = 0xC0000035; else if (rename(a, b)) r = 0xC0000001; } } else if (a7 != 4) problem("%s class %u", name, a7); wr(a4, (u32)r); }
@@ -225,7 +226,7 @@ static bool fault(void)
 int main(int argc, char **argv)
 {
 	setvbuf(stdout, NULL, _IOLBF, 0); if (argc < 5) { printf("xex_run IMAGE IMPORTS SYMBOLS FOLDER [name=value ...]\n"); return 2; } folder = argv[4];
-	for (int i = 5; i < argc; i++) { char *e = strchr(argv[i], '='); if (!e) continue; *e++ = 0; const char *n = argv[i]; double v = atof(e); if (!strcmp(n, "pad")) o_pad = e; else if (!strcmp(n, "scale")) o_scale = v; else if (!strcmp(n, "seconds")) o_seconds = v; else if (!strcmp(n, "real")) o_real = v; else if (!strcmp(n, "frames")) o_frames = (u32)v; else if (!strcmp(n, "w")) o_w = (u32)v; else if (!strcmp(n, "h")) o_h = (u32)v; else if (!strcmp(n, "interlaced")) o_inter = (u32)v; else if (!strcmp(n, "wide")) o_wide = (u32)v; else if (!strcmp(n, "hang")) o_hang = (u32)v; else if (!strcmp(n, "guide")) o_guide = (u32)v; else if (!strcmp(n, "trace")) o_trace = (u32)v; else if (!strcmp(n, "gpu")) o_gpu_ms = v; else if (!strcmp(n, "less")) phys_free -= (u32)v << 20; else if (!strcmp(n, "crash")) o_crash = (u32)v; else if (!strcmp(n, "odd")) o_odd = (u32)v; else if (!strcmp(n, "quiet")) quiet = 1; else { printf("no setting %s\n", n); return 2; } }
+	for (int i = 5; i < argc; i++) { char *e = strchr(argv[i], '='); if (!e) continue; *e++ = 0; const char *n = argv[i]; double v = atof(e); if (!strcmp(n, "pad")) o_pad = e; else if (!strcmp(n, "held")) o_held = (u32)strtoul(e, 0, 16);      /* buttons held while the game loads */ else if (!strcmp(n, "scale")) o_scale = v; else if (!strcmp(n, "seconds")) o_seconds = v; else if (!strcmp(n, "real")) o_real = v; else if (!strcmp(n, "frames")) o_frames = (u32)v; else if (!strcmp(n, "w")) o_w = (u32)v; else if (!strcmp(n, "h")) o_h = (u32)v; else if (!strcmp(n, "interlaced")) o_inter = (u32)v; else if (!strcmp(n, "wide")) o_wide = (u32)v; else if (!strcmp(n, "hang")) o_hang = (u32)v; else if (!strcmp(n, "guide")) o_guide = (u32)v; else if (!strcmp(n, "trace")) o_trace = (u32)v; else if (!strcmp(n, "gpu")) o_gpu_ms = v; else if (!strcmp(n, "less")) phys_free -= (u32)v << 20; else if (!strcmp(n, "crash")) o_crash = (u32)v; else if (!strcmp(n, "odd")) o_odd = (u32)v; else if (!strcmp(n, "quiet")) quiet = 1; else if (!strcmp(n, "first")) { char *k = strchr(e, '+'); if (k) *k = 0, o_later = (u32)atoi(k + 1); snprintf(o_first, sizeof o_first, "%s", e); o_shot = 1u << 30; } else if (!strcmp(n, "shot")) o_shot = (u32)v; else if (!strcmp(n, "file")) snprintf(o_shot_file, sizeof o_shot_file, "%s", e); else { printf("no setting %s\n", n); return 2; } }
 	mem = mmap(NULL, 1ull << 32, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0); uc_err e = uc_open(UC_ARCH_PPC, UC_MODE_PPC64 | UC_MODE_BIG_ENDIAN, &uc); if (e) { printf("unicorn: %s\n", uc_strerror(e)); return 3; } 
 	FILE *f = fopen(argv[1], "rb"); if (!f) return 3; u32 base, size, entry; { u8 h[12]; if (fread(h, 1, 12, f) != 12) return 3; base = (u32)h[0] << 24 | h[1] << 16 | h[2] << 8 | h[3]; size = (u32)h[4] << 24 | h[5] << 16 | h[6] << 8 | h[7]; entry = (u32)h[8] << 24 | h[9] << 16 | h[10] << 8 | h[11]; } if (fread(mem + base, 1, size, f) != size) return 3; fclose(f);
 	FILE *s = fopen(argv[3], "r"); sym = calloc(40000, sizeof *sym); char ln[400]; while (s && fgets(ln, sizeof ln, s) && n_sym < 40000) { char ty; if (sscanf(ln, "%x %c %63s", &sym[n_sym].addr, &ty, sym[n_sym].name) == 3) n_sym++; } if (s) fclose(s);
@@ -240,6 +241,7 @@ int main(int argc, char **argv)
 	processor(); set(1, 0); uc_context_alloc(uc, &idle_c); th[63].pcr = PCR + 63 * 0x1000; wr(th[63].pcr + 0x100, OBJECTS); wr(th[63].pcr + 0x70, KDATA + 0x80000); uc_context_save(uc, idle_c); t0 = host(); (void)seen_guard; (void)o_mem;
 	pthread_t pt; pthread_create(&pt, NULL, ticker, NULL); thread_new(1 << 20, entry, 0, 0); phys_free -= size; printf("start at %s, %u imports, %u MB free\n", where(entry), n_imp, phys_free >> 20); last_vblank = next_snd = now(); int last = -1; double next_v = now() + 1 / 60.0;
 	while (!ended) {
+		if (o_shot && pics >= o_shot) { finish("picture drawn"); break; }
 		if (host() - t0 > o_real && menu_at && swaps > menu_at + 60) { finish("enough time"); break; }
 		if (now() - 100 > o_seconds || host() - t0 > o_real + 20) { printf("END: time is up, %ld frames shown\n", swaps); for (int i = 0; i < n_th; i++) if (th[i].w != W_DEAD) { uc_context_restore(uc, th[i].c); printf("  thread %d, state %d:\n", i, th[i].w); backtrace(); } exit_kind = 2; break; }
 		gpu(); double t = now(); if (t >= next_v) { last_vblank = t; next_v += 1 / 60.0; if (next_v < t) next_v = t + 1 / 60.0; vblanks++; if (cb_gpu) { in_vblank = true; call(cb_gpu, 0, cb_gpu_ctx); in_vblank = false; } } while (cb_snd && now() >= next_snd && !ended) { next_snd += 256.0 / 48000; if (now() - next_snd > 0.1) next_snd = now(); call(cb_snd, cb_snd_ctx, 0); } if (ended) break;

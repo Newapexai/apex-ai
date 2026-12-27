@@ -15,7 +15,7 @@ void main() {
 	float g = 0.55 + 0.45 * wsin(vec3(WIND.w * 0.35 + dot(o.xz, vec2(0.021, 0.017)))).x; v.xz += WIND.xy * (up * up * hh * (0.035 * WIND.z * g + 0.015 * WIND.z * wsin(vec3(WIND.w * 2.6 + dot(o.xz, vec2(0.9, 0.7)) + up)).x));
 	float k = floor(i_t.w * 255.0 + 0.5), flip = step(63.5, k); k -= flip * 64.0; float row = floor(k / 4.0); float ux = mix(a_n.w, 1.0 - a_n.w, flip);
 	uv = vec4((vec2(k - row * 4.0, row) + 0.008 + vec2(ux, 1.0 - up) * 0.984) / 4.0, keep * step(i_r.w, D[2].y), 1.0 + smoothstep(8.0, 40.0, d) * 0.45 + float(gl_InstanceIndex) * 0.0); tint = vec4(i_t.rgb * 1.6, mix(0.30, 1.0, smoothstep(0.0, 0.75, up)));
-	nrm = normalize(vec3(i_r.x * a_n.x - i_r.y * a_n.z, 4.0, i_r.y * a_n.x + i_r.x * a_n.z)); vec3 p = o + v; p = uv.z <= 0.0 ? CAM : p; wp = p; light(p, p); gl_Position = project(p);
+	nrm = normalize(vec3(i_r.x * a_n.x - i_r.y * a_n.z, 4.0, i_r.y * a_n.x + i_r.x * a_n.z)); vec3 p = o + v; wp = p; light(p, p); gl_Position = uv.z <= 0.0 ? GONE : project(p);
 }
 //@ps
 #include "ps.glsl"

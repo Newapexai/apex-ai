@@ -11,7 +11,7 @@
 #include "ride360_shaders.h"
 #include "gfx.h"
 gfx_stats gfx_st;
-enum { LOG_TX = 600, VT_SLOT = 16, RING = 3 << 19, RINGS = 3 };
+enum { LOG_TX = 600, RING = 3 << 19, RINGS = 3 };
 typedef struct { XsdkTexture t; XsdkSamplerState s; int fmt; } T; static T *tx; static int n_tx = 1;
 typedef struct { XsdkShader sh; const XsdkBuiltShader *b; float (*lit)[4]; int lit0, litn; bool tried; } St; static St *stv, *stp;
 static u8 *ring; static u32 ring_at, frame = 1, fence_of[RINGS]; static tex bound[32], in_slot[32]; static int cur = -1; static bool vs_new, target_open; static u32 screen_addr; static bool screen_ready; static u32 tw, th;
@@ -35,14 +35,8 @@ static St *pv[S_COUNT], *pp[S_COUNT];
 // The first time each thing is asked of the chip the game waits for it, a few milliseconds once each: if a chip ever stops, the log says at what.
 static void reach(const char *what) { NTSTATUS s = xsdk_gpu_wait(xsdk_gpu_fence(), 5000); if (!NT_SUCCESS(s)) die("The graphics chip stopped at: %s (0x%08X)", what, (unsigned)s); }
 static int trial = -1, n_tried; static void tried(void) { if (trial < 0) return; int t = trial; trial = -1; reach(shader_rows[t].name); n_tried++; log_line("chip: %s", shader_rows[t].name); }
-// The chip shares 128 registers between corners and pixels. xsdk halves them; this game's vertex shaders need 14 at most and its pixel shaders up to 62,
-// so pixels get 96: two of most shaders' groups of 64 pixels then wait for textures at once, not one. Stepped as xsdk's tests/probe_pixel_rate.c does it on a console.
-static void put_reg(u32 r, u32 v) { volatile u32 *p = xsdk_gpu_reserve(2); p[0] = r; p[1] = v; }
-static void share_registers(void)
-{
-	enum { WAIT_UNTIL = 0x05C8, IDLE_CLEAN = 1 << 17, GPR_MANAGEMENT = 0x0D00, SAME_REGISTER = 1 << 15 };
-	for (u32 v = 63; v >= 32; v--) { u32 s = v << 12 | (128 - v) << 4; put_reg(WAIT_UNTIL, IDLE_CLEAN); volatile u32 *p = xsdk_gpu_reserve(9); p[0] = 7u << 16 | SAME_REGISTER | GPR_MANAGEMENT; for (int i = 1; i < 9; i++) p[i] = s | 1; put_reg(GPR_MANAGEMENT, s); }
-}
+// The chip's 128 registers stay shared as xsdk shares them, 64 for corners and 64 for pixels; no pixel shader here needs more than 62 (tools/shaders.py
+// and host/xex_run.c look). Version 1.1 gave pixels 96, and on a real console every third group of 64 corners then came out wrong: torn trees, black cells.
 // The display gives 1280x720 wherever it can scale that. On an interlaced output (480i, 1080i) it gives the console's own picture, 640x480: the game
 // then draws its last pass at that size, with bars above and below on a 4:3 screen.
 static void display(void)
@@ -68,7 +62,7 @@ void gfx_open(void)
 	display();
 	tx = calloc(LOG_TX, sizeof *tx); stv = calloc(S_COUNT, sizeof *stv); stp = calloc(S_COUNT, sizeof *stp);
 	for (int i = 0; i < S_COUNT; i++) { pv[i] = stage(shader_built[i][0], shader_rows[i].vs, i); pp[i] = stage(shader_built[i][1], NULL, i); }
-	log_line("%d shaders ready", S_COUNT * 2); reach("start"); share_registers(); reach("sharing registers"); ring = gpu_alloc(RING * RINGS); clocks = gpu_alloc(4096); log_line("chip ready");
+	log_line("%d shaders ready", S_COUNT * 2); reach("start"); ring = gpu_alloc(RING * RINGS); clocks = gpu_alloc(4096); log_line("chip ready");
 }
 int tex_bytes(int f, int w, int h) { int b = ((w + 3) / 4) * ((h + 3) / 4); return f == FMT_DXT1 || f == FMT_DXT5A ? b * 8 : f == FMT_DXT5 ? b * 16 : f == FMT_R8 ? w * h : f == FMT_R16 ? w * h * 2 : w * h * 4; }
 static const u8 XF[] = { XSDK_FORMAT_DXT1, XSDK_FORMAT_DXT5, XSDK_FORMAT_R8, XSDK_FORMAT_R8G8B8A8, XSDK_FORMAT_DXT5A, XSDK_FORMAT_R16, XSDK_FORMAT_A8R8G8B8, XSDK_FORMAT_D24S8 };
@@ -87,7 +81,8 @@ void *gpu_alloc(u32 n) { void *p = (void *)xsdk_gpu_alloc(n); if (!p) die("no gr
 u32 gpu_addr(const void *p) { return xsdk_gpu_address(p); }
 void gpu_copy(void *to, const void *from, u32 n) { memcpy(to, from, n); }
 void gpu_wrote(const void *p, u32 n) { __asm__ volatile("sync" ::: "memory"); xsdk_gpu_invalidate(xsdk_gpu_address(p), n); }
-u32 dyn_put(const void *d, u32 n) { u32 m = (n + 63) & ~63u; if (ring_at + m > RING) return 0; u8 *p = ring + (frame % RINGS) * RING + ring_at; ring_at += m; memcpy(p, d, n); return xsdk_gpu_address((volatile u32 *)p); }
+// The ring's memory was read three pictures ago and the chip's vertex cache may still hold that: it has to be told each time
+u32 dyn_put(const void *d, u32 n) { u32 m = (n + 63) & ~63u; if (ring_at + m > RING) return 0; u8 *p = ring + (frame % RINGS) * RING + ring_at; ring_at += m; memcpy(p, d, n); gpu_wrote(p, n); return gpu_addr(p); }
 u32 gfx_frame(void) { return frame; } u32 gfx_done(void) { return done; }
 void gfx_use(int s) { if (s == cur) return; cur = s; vs_new = true; }
 void gfx_bind(int b, tex t) { bound[b] = t; }
@@ -110,7 +105,10 @@ static int over_0, over_n;
 static void ready(void)
 {
 	tried(); const ShaderRow *r = &shader_rows[cur]; St *v = pv[cur], *p = pp[cur]; if (!v->tried || !p->tried) { v->tried = p->tried = true; trial = cur; }
-	if (vs_new) { vs_new = false; xsdk_gpu_set_shaders(&v->sh, &p->sh); if (v->litn) xsdk_gpu_set_vertex_constants((u32)v->lit0, v->lit[0], (u32)v->litn); if (p->lit0 >= PS_ALL || !p->litn) { if (over_n) { int n = over_n; over_n = 0; xsdk_gpu_set_pixel_constants((u32)over_0, PC[over_0], (u32)n); } } else { over_0 = p->lit0; over_n = mini(p->litn, PS_ALL - p->lit0); } if (p->litn) xsdk_gpu_set_pixel_constants((u32)p->lit0, p->lit[0], (u32)p->litn); }      // a shader without constants of the game's keeps its own numbers in their place: the game's are put back for the next
+	// after an instanced shader's own constant comes the number its first corner has. xsdk leaves writing it to the caller, and without it every quad made from gl_VertexIndex
+	// (far trees, rain, lights, dust, wires) shrinks to nothing or flies about. A shader that doesn't have it has a number of its own there, written next
+	static const float first_corner[4];
+	if (vs_new) { vs_new = false; xsdk_gpu_set_shaders(&v->sh, &p->sh); if (v->sh.instanced) xsdk_gpu_set_vertex_constants(v->sh.instance_constant + 1, first_corner, 1); if (v->litn) xsdk_gpu_set_vertex_constants((u32)v->lit0, v->lit[0], (u32)v->litn); if (p->lit0 >= PS_ALL || !p->litn) { if (over_n) { int n = over_n; over_n = 0; xsdk_gpu_set_pixel_constants((u32)over_0, PC[over_0], (u32)n); } } else { over_0 = p->lit0; over_n = mini(p->litn, PS_ALL - p->lit0); } if (p->litn) xsdk_gpu_set_pixel_constants((u32)p->lit0, p->lit[0], (u32)p->litn); }      // a shader without constants of the game's keeps its own numbers in their place: the game's are put back for the next
 	for (int i = 0; i < r->vn; i++) bind(VT_SLOT + i, bound[r->vb[i]]);
 	for (int i = 0; i < r->pn; i++) bind(i, bound[r->pb[i]]);
 	gfx_st.draws++;

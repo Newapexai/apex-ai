@@ -9,6 +9,7 @@ layout(std140, binding = 20) uniform VSB { vec4 F[28]; vec4 D[60]; };
 #define PIXEL F[8].w
 #define RIGHT F[9].xyz
 #define UP F[10].xyz
+const vec4 GONE = vec4(2.0, 2.0, 0.5, 1.0);      // beside the picture: all corners of what has faded out go there
 vec4 project(vec3 p) { return F[0] * p.x + F[1] * p.y + F[2] * p.z + F[3]; }
 #ifdef LIT
 // Worked out at the corners, as the chip then has it for nothing in every pixel: where the point lies in the shadow maps, in texels, and the air in front of it

@@ -12,7 +12,7 @@ layout(location = 0) out vec3 wp; layout(location = 1) out vec4 nrm; layout(loca
 void main() {
 	vec3 p = sway(a_p.xyz * D[0].x, a_c.g, i_b.z * 6.28, i_a.xyz) * i_a.w; vec2 r = i_b.xy; float d = distance(i_a.xz, LOD), keep = smoothstep(D[0].y - D[0].w, D[0].y, d + D[1].x) * (1.0 - smoothstep(D[0].z - D[0].w, D[0].z, d)) + float(gl_InstanceIndex) * 0.0;
 	vec3 w = vec3(r.x * p.x + r.y * p.z, p.y, r.x * p.z - r.y * p.x) + i_a.xyz, n = vec3(r.x * a_n.x + r.y * a_n.z, a_n.y, r.x * a_n.z - r.y * a_n.x);
-	wp = w; nrm = vec4(n, a_c.r); uv = vec4(a_uv * 16.0, p.y, keep); float a = abs(i_b.z), b = i_b.w; light(w, w + SUN * 0.15); gl_Position = project(w);
+	wp = w; nrm = vec4(n, a_c.r); uv = vec4(a_uv * 16.0, p.y, keep); float a = abs(i_b.z), b = i_b.w; light(w, w + SUN * 0.15); gl_Position = keep <= 0.0 ? GONE : project(w);
 #ifdef LEAF
 	ins = vec4(0.963 + 0.336 * vec3(b, b * 0.75 + 0.12, a * 0.6), 0.0);
 #else

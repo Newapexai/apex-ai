@@ -9,7 +9,7 @@ signed by Microsoft, so it only starts on a modded console (RGH or JTAG). How to
 | `src/` | The game. Only `plat_x360.c` and `gfx_x360.c` know the console |
 | `shaders/` | Shaders in GLSL; `tools/shaders.py` makes the variants |
 | `tools/` | Turns the files in `../game` into `Media/`: big-endian, DXT textures, thinned models |
-| `host/` | Tests on a PC: the same game with OpenGL, or adding up everything it would send to the graphics chip; and a pretend console that runs the finished `default.xex` |
+| `host/` | Tests on a PC: the same game with OpenGL, or adding up everything it would send to the graphics chip; and a pretend console, graphics chip included, that runs the finished `default.xex` |
 
 ## Build
 
@@ -29,26 +29,39 @@ host/test.sh play 5 2,A 5 2,A 5 60,rt=1@street     # a scripted ride with pictur
 
 `host/xex_test.sh` exists because version 1.0 passed the other two and still went back to the dashboard on the first real console: a limit in
 `gfx_x360.c`, which they don't run, stopped it at its first shader, and the message screen failed as well. The pretend console runs the real
-file's machine code with its own kernel, display, sound, controller and a checker for the graphics chip's commands. It draws nothing.
+file's machine code with its own kernel, display, sound, controller and a checker for the graphics chip's commands.
 
-The console stays the real test. Version 1.1 has not run on one yet. `default.log` next to `default.xex` names every step of the start and every
+Version 1.1 then started and rode on the console, with a broken picture. So the pretend console got a graphics chip too, `host/xenos.c`: it runs the
+compiled shader programs and draws what the chip would. `host/compare.c` takes the same picture's data, draws it with OpenGL from the shaders' source
+and says which shader differs. `host/xex_test.sh look` does that for eight rides. It shows three of the five faults of version 1.1. (`shot=` and `file=` of `host/xex_run.c`
+save any picture, `xenos` draws it again and lists its draws.)
+
+What the model can't show: a cache on the chip that still holds old data, and the three shader engines working side by side. Two faults of 1.1 were of that kind.
+The console stays the real test, and version 1.2 has not run on one yet. `default.log` next to `default.xex` names every step of the start and every
 shader the first time the chip has finished with it, so the last line shows where a stop happened.
+
+## What xsdk needs from the game
+
+- `VT_SLOT`: the 32 texture places are shared by the vertex and the pixel program. The vertex program's begin at 23; `tools/shaders.py` stops if they meet.
+- `gpu_wrote` after every write to memory the chip reads, the per-picture ring included.
+- `gl_VertexIndex` counts from a constant that the caller must set, just after the instance constant (`ready()` in `gfx_x360.c`).
+- `length`, `distance` and `normalize` of a `vec2` also count the register's other two numbers. `tools/shaders.py` puts its own in their place.
+- The coarse depth test works only for widths of whole 160s. Without it the chip shades every hidden pixel.
 
 ## What is known about speed, and what is not
 
-**The frame rate has not been measured on a console.** The target is 30 pictures a second, 33 ms each, at 1280 × 720. What was done instead: count
-the pixels every shader fills in a picture, compile the shaders with xsdk, and work out the time with the speeds xsdk's authors measured on a console.
+**The frame rate has not been measured on a console.** The target is 30 pictures a second, 33 ms each, at 1280 × 720. The table of times that stood
+here for versions 1.0 and 1.1 was too low: it left out the pixels that are hidden or see-through, and the chip shades those as well. What is counted
+now, on the model of the chip, is the shader steps of one picture:
 
-| Picture | Pixels | Vertices, at most |
+| Picture | 1.1, 1216 wide | 1.2, 1120 wide |
 |---|---|---|
-| Village street, wheelie | 11 ms | 3 ms |
-| Follow camera | 13 ms | 3 ms |
-| City street | 15 ms | 3 ms |
-| Forest | 12 ms | 2 ms |
-| Village, heavy rain | 14 ms | 3 ms |
-| City, heavy rain at night | 20 ms | 3 ms |
+| City street, noon | 312 million | 139 million |
+| Ring road | 305 million | 142 million |
+| Forest, rain | 671 million | 178 million |
 
-Shadow maps and the processor's share come on top and are not fully counted. If the chip needs more than 31 ms, the game makes the 3D picture smaller,
-then thins the plants. Every 20 seconds it writes the pictures per second, the chip's and the processor's time into `default.log`.
+The chip's published limit is 24 000 million steps a second. How much of it a real picture reaches is not known. Shadow maps, corners, textures and the processor's
+share come on top. If the chip needs more than 31 ms, the game makes the 3D picture smaller, down to 800 × 448, then thins the plants. Every 20 seconds it writes the
+pictures per second, the chip's and the processor's time into `default.log`.
 
 Memory, counted: textures 173 MB, vertices 82 MB, the rest up to 80 MB, of the console's 512 MB.

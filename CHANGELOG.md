@@ -1,5 +1,19 @@
 # Changelog
 
+## Riding simulator for the Xbox 360, 1.2 (`ride-sim/xbox360/`)
+
+Version 1.1 started and rode on a real console, with a broken picture. Found and fixed:
+
+- Black strips across the picture: the game gave the chip's corner programs only 32 of 128 registers. Back to 64 and 64, the setting xsdk's authors proved.
+- Spikes out of the ground, a black road nearby and a white one far away: road textures took the places from which the ground reads its heights.
+- Trees, signs, lights, rain and text from older pictures: the chip wasn't told that this memory had been written anew.
+- Trees more than 115 m away, rain, splashes, dust, lamp glows and wires were missing or in the wrong place: a number that xsdk leaves to the game was never set.
+- Trees and grass faded out too early, depending on the direction: xsdk's compiler works out the length of two-part vectors wrongly. Now avoided.
+- Faster: the picture sizes are now ones for which the chip skips hidden pixels. It has less than half the shading to do in the city and about a quarter in the
+  forest. If parts of the picture vanish, holding BACK while the game loads turns this off.
+- New test: `host/xex_test.sh look` draws pictures with the console's compiled shaders on a model of the graphics chip and compares them with their source.
+- The first and the third fault can't be shown on a PC, and the frame rate is still not measured. Both need a console.
+
 ## Riding simulator for the Xbox 360, 1.1 (`ride-sim/xbox360/`)
 
 - Fixed: version 1.0 never started. It showed a black screen and went back to the dashboard, because of a wrong limit of 24 fixed numbers per shader;
