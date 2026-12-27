@@ -8,6 +8,7 @@ Version 1.3 still flashed on the console. "Test: hide" showed where: with the gr
   model of the chip draws the same posts as the photo from the console. Why the console misreads them is not known, so nothing asks it to any more: the
   processor works out every square of ground, 33 x 33 corners, ahead of the ride, and hands it over finished, as houses and trees always were.
 - Walls and windows at night read the height of the street in the same way. Their pixel programs do it now, from a picture a sixteenth of the size.
+- The casing of the display on the handlebar cut through the display, so that half of it could vanish. Seen on a PC too, and fixed.
 - `tools/shaders.py` refuses a corner program that reads a texture.
 - The picture is the same as before: on a PC the two versions differ by a tenth of a grey step on average.
 - `host/compare.c` looked for the lists of trees and grass where version 1.2 had them, and so reported differences in 1.3 that were not there.

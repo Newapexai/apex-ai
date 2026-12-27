@@ -32,7 +32,12 @@ void main() {
 #ifndef SOFT
 	glo = abs(k - 3.0) < 0.5 ? vec3(14.0, 13.58, 12.88) * D[57].x : (abs(k - 4.0) < 0.5 ? vec3(1.0, 0.03, 0.02) * D[57].y : (abs(k - 5.0) < 0.5 ? vec3(0.57, 3.1, 5.7) * D[57].x : (abs(k - 6.0) < 0.5 ? vec3(0.07, 0.025, 0.0014) * D[57].z : vec3(0.0))));
 #endif
-	light(w, w + n * 0.012); gl_Position = project(w);
+	light(w, w + n * 0.012);
+#ifdef DASH
+	// the display lies on its casing, which cut through it: nearer by some millimetres along the line of sight, its place on the picture stays the same
+	vec3 e = CAM - w; w += e * (0.002 + 0.003 / max(length(e), 0.1));
+#endif
+	gl_Position = project(w);
 }
 //@ps
 #include "ps.glsl"
