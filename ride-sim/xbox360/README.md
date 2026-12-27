@@ -69,4 +69,4 @@ The chip's published limit is 24 000 million steps a second. How much of it a re
 share come on top. If the chip needs more than 31 ms, the game makes the 3D picture smaller, down to 800 × 448, then thins the plants. Every 20 seconds it writes the
 pictures per second, the chip's and the processor's time into `default.log`.
 
-Memory, counted: textures 173 MB, vertices 82 MB, the rest up to 80 MB, of the console's 512 MB.
+Memory, counted: textures 143 MB, vertices 98 MB, the rest up to 80 MB, of the console's 512 MB.

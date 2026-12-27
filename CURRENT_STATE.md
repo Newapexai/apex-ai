@@ -16,7 +16,7 @@ graphics card (`ride-sim/docs/performance.md`).
 `ride-sim/xbox360/` is the version for the Xbox 360 (C, xsdk). Start with its `README.md`. Version 1.0 failed to start on a real console;
 1.1 rode there with a broken picture; in 1.2 and 1.3 posts and black bands flashed, and hiding the ground stopped them. In 1.4 the processor works out
 the ground's shape instead of the graphics chip (`CHANGELOG.md`). `host/test.sh`, `host/test.sh check` and `host/xex_test.sh` (the real `default.xex` on a
-pretend console, pictures included): the full run for 1.4 is not finished yet. Not verified: 1.4 on a real console, and the frame rate. Next step: what the
+pretend console, pictures included) all passed on 27 December 2026 for the file that was handed over as 1.4. Not verified: 1.4 on a real console, and the frame rate. Next step: what the
 first run of 1.4 looks like there, and its `default.log`.
 
 ## Decisions
