@@ -1,0 +1,121 @@
+// Drawing on the console, through xsdk.
+#include <stddef.h>
+#define SHADER_TABLE
+#define XENON
+#include "xsdk/gpu.h"
+#include "xsdk/present.h"
+#include "xsdk/shader.h"
+#include "xsdk/texture.h"
+#include "ride360_shaders.h"
+#include "gfx.h"
+gfx_stats gfx_st;
+enum { LOG_TX = 600, VT_SLOT = 16, RING = 3 << 19, RINGS = 3 };
+typedef struct { XsdkTexture t; XsdkSamplerState s; int fmt; } T; static T *tx; static int n_tx = 1;
+typedef struct { XsdkShader sh; const XsdkBuiltShader *b; float lit[24][4]; int lit0, litn; } St; static St *stv, *stp;
+static u8 *ring; static u32 ring_at, frame = 1, fence_of[RINGS]; static tex bound[32], in_slot[32]; static int cur = -1; static bool vs_new, target_open; static u32 screen_addr; static bool screen_ready; static u32 tw, th;
+static volatile u32 *clocks; static u32 done; static float gpu_ms; static int state_now = -1; static float VC[VS_ALL][4], PC[PS_ALL][4];
+static void ok(NTSTATUS s, const char *what) { if (!NT_SUCCESS(s)) die("%s failed: 0x%08X", what, (unsigned)s); }
+static St *stage(const XsdkBuiltShader *b, const char *vs, int row)
+{
+	St *s = NULL; for (int i = 0; i < S_COUNT * 2; i++) { St *q = i < S_COUNT ? &stv[i] : &stp[i - S_COUNT]; if (q->b == b) return q; } s = b->type == XSDK_SHADER_VERTEX ? &stv[row] : &stp[row];
+	s->b = b; ok(xsdk_shader_load(&s->sh, b->container, b->container_bytes), "a shader");
+	if (b->literal_count) { u32 lo = 999, hi = 0; for (u32 i = 0; i < b->literal_count; i++) { u32 r = b->literals[i].reg; if (r < lo) lo = r; if (r > hi) hi = r; } if (hi - lo >= 24) die("%s has %u constants", shader_rows[row].name, (unsigned)(hi - lo)); s->lit0 = (int)lo; s->litn = (int)(hi - lo + 1); for (u32 i = 0; i < b->literal_count; i++) memcpy(s->lit[b->literals[i].reg - lo], b->literals[i].values, 16); }
+	if (vs) {
+		static const u8 F[] = { XSDK_VERTEX_FLOAT1, XSDK_VERTEX_FLOAT2, XSDK_VERTEX_FLOAT3, XSDK_VERTEX_FLOAT4, XSDK_VERTEX_UBYTE4N, XSDK_VERTEX_BYTE4N, XSDK_VERTEX_UBYTE4, XSDK_VERTEX_USHORT2N, XSDK_VERTEX_SHORT2N, XSDK_VERTEX_SHORT2, XSDK_VERTEX_USHORT4N, XSDK_VERTEX_SHORT4N };
+		const layout *l = layout_of(vs, row); XsdkVertexElement e[8]; memset(e, 0, sizeof e); u32 st[XSDK_VERTEX_STREAMS] = { l->stride[0], l->stride[1] };
+		for (int k = 0; k < l->n; k++) { vin v = l->v[k]; e[k] = (XsdkVertexElement){ .usage = v.loc == 0 ? XSDK_USAGE_POSITION : v.loc == 1 ? XSDK_USAGE_COLOR : XSDK_USAGE_TEXCOORD, .usage_index = v.loc < 2 ? 0 : v.loc - 2u, .format = F[v.fmt], .stream = v.stream, .offset_bytes = v.off, .per_instance = per_instance(l, k) }; }
+		ok(xsdk_shader_set_vertex_layout(&s->sh, e, (u32)l->n, st), vs); if (shader_rows[row].vn) ok(xsdk_shader_move_textures(&s->sh, VT_SLOT), "vertex textures");
+	}
+	return s;
+}
+static St *pv[S_COUNT], *pp[S_COUNT];
+// The chip shares 128 registers between corners and pixels. xsdk halves them; this game's vertex shaders need 14 at most and its pixel shaders up to 62,
+// so pixels get 96: two of most shaders' groups of 64 pixels then wait for textures at once, not one. Stepped as xsdk's tests/probe_pixel_rate.c does it on a console.
+static void put_reg(u32 r, u32 v) { volatile u32 *p = xsdk_gpu_reserve(2); p[0] = r; p[1] = v; }
+static void share_registers(void)
+{
+	enum { WAIT_UNTIL = 0x05C8, IDLE_CLEAN = 1 << 17, GPR_MANAGEMENT = 0x0D00, SAME_REGISTER = 1 << 15 };
+	for (u32 v = 63; v >= 32; v--) { u32 s = v << 12 | (128 - v) << 4; put_reg(WAIT_UNTIL, IDLE_CLEAN); volatile u32 *p = xsdk_gpu_reserve(9); p[0] = 7u << 16 | SAME_REGISTER | GPR_MANAGEMENT; for (int i = 1; i < 9; i++) p[i] = s | 1; put_reg(GPR_MANAGEMENT, s); }
+}
+void gfx_open(void)
+{
+	u32 w, h; ok(xsdk_gpu_open(), "the graphics chip"); ok(xsdk_present_open(XSDK_DISPLAY_720P, 3, 2, &w, &h), "the display"); log_line("display %ux%u", (unsigned)w, (unsigned)h);
+	tx = calloc(LOG_TX, sizeof *tx); stv = calloc(S_COUNT, sizeof *stv); stp = calloc(S_COUNT, sizeof *stp);
+	for (int i = 0; i < S_COUNT; i++) { pv[i] = stage(shader_built[i][0], shader_rows[i].vs, i); pp[i] = stage(shader_built[i][1], NULL, i); }
+	share_registers(); ring = gpu_alloc(RING * RINGS); clocks = gpu_alloc(4096);
+}
+int tex_bytes(int f, int w, int h) { int b = ((w + 3) / 4) * ((h + 3) / 4); return f == FMT_DXT1 || f == FMT_DXT5A ? b * 8 : f == FMT_DXT5 ? b * 16 : f == FMT_R8 ? w * h : f == FMT_R16 ? w * h * 2 : w * h * 4; }
+static const u8 XF[] = { XSDK_FORMAT_DXT1, XSDK_FORMAT_DXT5, XSDK_FORMAT_R8, XSDK_FORMAT_R8G8B8A8, XSDK_FORMAT_DXT5A, XSDK_FORMAT_R16, XSDK_FORMAT_A8R8G8B8, XSDK_FORMAT_D24S8 };
+static void sampler(T *t, int fl, int lv, float bias)
+{
+	XsdkSampler s = { 0 }; s.mag_filter = s.min_filter = fl & TX_POINT ? XSDK_FILTER_POINT : XSDK_FILTER_LINEAR; s.mip_filter = fl & (TX_POINT | TX_POINTMIP) || lv < 2 ? XSDK_FILTER_POINT : XSDK_FILTER_LINEAR; s.address_u = s.address_v = fl & TX_CLAMP ? XSDK_ADDRESS_CLAMP : XSDK_ADDRESS_WRAP; s.lod_bias = bias; s.max_anisotropy = fl & TX_ANISO ? 2 : 0; xsdk_texture_sampler_state(&t->s, &s);
+}
+tex tex_new(int f, int w, int h, int lv, int fl, float bias)
+{
+	if (n_tx == LOG_TX) die("too many textures"); T *t = &tx[n_tx]; t->fmt = f; NTSTATUS s = xsdk_texture_create(&t->t, XF[f], (u32)w, (u32)h, (u32)lv, !(fl & TX_NOTILE)); if (!NT_SUCCESS(s)) die("no memory for a %dx%d texture: 0x%08X", w, h, (unsigned)s); sampler(t, fl, lv, bias); return n_tx++;
+}
+tex tex_share(tex m, int w, int h) { T *t = &tx[n_tx], *b = &tx[m]; t->fmt = b->fmt; ok(xsdk_texture_init(&t->t, XF[b->fmt], (u32)w, (u32)h, 1, true), "a target"); if (t->t.size_bytes > b->t.size_bytes) die("target too large"); xsdk_texture_attach(&t->t, b->t.texels); t->s = b->s; return n_tx++; }
+void tex_put(tex i, int lv, int row, int rows, const void *d) { T *t = &tx[i]; bool bl = t->fmt == FMT_DXT1 || t->fmt == FMT_DXT5 || t->fmt == FMT_DXT5A; int w = maxi(1, (int)t->t.width >> lv); u32 rb = (u32)tex_bytes(t->fmt, w, 1); xsdk_texture_upload_rows(&t->t, (u32)lv, (u32)(bl ? row / 4 : row), (u32)(bl ? (rows + 3) / 4 : rows), d, rb); }
+void tex_wrote(tex i) { xsdk_gpu_invalidate(tx[i].t.address, tx[i].t.size_bytes); }
+void *gpu_alloc(u32 n) { void *p = (void *)xsdk_gpu_alloc(n); if (!p) die("no graphics memory for %u bytes", (unsigned)n); return p; }
+u32 gpu_addr(const void *p) { return xsdk_gpu_address(p); }
+void gpu_copy(void *to, const void *from, u32 n) { memcpy(to, from, n); }
+void gpu_wrote(const void *p, u32 n) { __asm__ volatile("sync" ::: "memory"); xsdk_gpu_invalidate(xsdk_gpu_address(p), n); }
+u32 dyn_put(const void *d, u32 n) { u32 m = (n + 63) & ~63u; if (ring_at + m > RING) return 0; u8 *p = ring + (frame % RINGS) * RING + ring_at; ring_at += m; memcpy(p, d, n); return xsdk_gpu_address((volatile u32 *)p); }
+u32 gfx_frame(void) { return frame; } u32 gfx_done(void) { return done; }
+void gfx_use(int s) { if (s == cur) return; cur = s; vs_new = true; }
+void gfx_bind(int b, tex t) { bound[b] = t; }
+static u32 changed(float (*c)[4], int f, const void *v, int n) { if (!memcmp(c[f], v, (size_t)n * 16)) return 0; memcpy(c[f], v, (size_t)n * 16); return 1; }
+void gfx_vs(int f, const void *v, int n) { if (changed(VC, f, v, n)) xsdk_gpu_set_vertex_constants((u32)f, v, (u32)n); }
+void gfx_ps(int f, const void *v, int n) { if (changed(PC, f, v, n)) xsdk_gpu_set_pixel_constants((u32)f, v, (u32)n); }
+void gfx_stream(int s, u32 a, u32 n) { xsdk_gpu_set_vertices((u32)s, a, n); }
+void gfx_state(int b)
+{
+	if (b == state_now) return; state_now = b; static struct { bool made; XsdkDepthStencilState d; XsdkBlendState b; XsdkRasterState r; } S[256]; 
+	if (!S[b].made) {
+		S[b].made = true; XsdkDepthStencil d = { 0 }; d.depth_test = b & (ST_ZTEST | ST_ZWRITE); d.depth_write = b & ST_ZWRITE; d.depth_compare = b & ST_ZTEST ? XSDK_COMPARE_LESS_EQUAL : XSDK_COMPARE_ALWAYS; xsdk_gpu_depth_stencil_state(&S[b].d, &d);
+		bool bl = b & (ST_ALPHA | ST_ADD); XsdkBlend q = { XSDK_BLEND_ONE, XSDK_BLEND_ZERO, XSDK_BLEND_OP_ADD, XSDK_BLEND_ONE, XSDK_BLEND_ZERO, XSDK_BLEND_OP_ADD, b & ST_NOCOLOR ? 0u : bl ? 7u : 15u, false }; if (b & ST_ALPHA) q.color_source = q.alpha_source = XSDK_BLEND_SRC_ALPHA, q.color_dest = q.alpha_dest = XSDK_BLEND_ONE_MINUS_SRC_ALPHA; if (b & ST_ADD) q.color_dest = q.alpha_dest = XSDK_BLEND_ONE; xsdk_gpu_blend_state(&S[b].b, &q);
+		XsdkRaster r = { 0 }; r.cull = b & ST_CULLFRONT ? XSDK_CULL_FRONT : b & ST_CULL ? XSDK_CULL_BACK : XSDK_CULL_NONE; r.front_clockwise = true; if (b & ST_BIAS) { r.depth_bias = 4e-6f; r.depth_bias_slope = 2.0f; } xsdk_gpu_raster_state(&S[b].r, &r);
+	}
+	xsdk_gpu_set_depth_stencil(&S[b].d); xsdk_gpu_set_blend(&S[b].b); xsdk_gpu_set_raster(&S[b].r);
+}
+static void bind(int slot, tex t) { if (in_slot[slot] == t) return; in_slot[slot] = t; xsdk_gpu_set_texture((u32)slot, &tx[t].t, &tx[t].s); }
+static void ready(void)
+{
+	const ShaderRow *r = &shader_rows[cur]; St *v = pv[cur], *p = pp[cur];
+	if (vs_new) { vs_new = false; xsdk_gpu_set_shaders(&v->sh, &p->sh); if (v->litn) xsdk_gpu_set_vertex_constants((u32)v->lit0, v->lit[0], (u32)v->litn); if (p->litn) { xsdk_gpu_set_pixel_constants((u32)p->lit0, p->lit[0], (u32)p->litn); if (p->lit0 < PS_ALL) PC[p->lit0][0] = 1e30f; } }      // a shader without constants of its own keeps numbers in their place: they must be sent again
+	for (int i = 0; i < r->vn; i++) bind(VT_SLOT + i, bound[r->vb[i]]);
+	for (int i = 0; i < r->pn; i++) bind(i, bound[r->pb[i]]);
+	gfx_st.draws++;
+}
+void gfx_draw(int n) { ready(); xsdk_gpu_draw(XSDK_PRIMITIVE_TRIANGLE_LIST, (u32)n); gfx_st.tris += (u32)n / 3; }
+void gfx_draw_idx(u32 a, int n) { ready(); gfx_st.tris += (u32)n / 3; while (n > 0) { int k = mini(n, 65535 / 3 * 3); xsdk_gpu_draw_indexed(XSDK_PRIMITIVE_TRIANGLE_LIST, a, (u32)k, false); a += (u32)k * 2; n -= k; } }
+void gfx_draw_inst(int v, int f, int n) { ready(); xsdk_gpu_draw_instanced(XSDK_PRIMITIVE_TRIANGLE_LIST, (u32)v, (u32)f, (u32)n); gfx_st.tris += (u32)(v / 3 * n); }
+void gfx_repeat(rep *r, const u16 *idx, int n, int c)
+{
+	u32 *w = malloc((size_t)n * 4); for (int i = 0; i < n; i++) w[i] = idx[i]; u32 b = xsdk_gpu_repeated_index_bytes(w, (u32)n, (u32)c);
+	static u8 *pool; static u32 left; b = (b + 63) & ~63u; if (b > left) { left = b > (2u << 20) ? b : 2u << 20; pool = gpu_alloc(left); } XsdkRepeatedIndices q; xsdk_gpu_repeat_indices(&q, (volatile u32 *)pool, w, (u32)n, (u32)c); gpu_wrote(pool, b); pool += b; left -= b; free(w);
+	*r = (rep){ q.address, (int)q.index_count, (int)q.step, (int)q.copies, q.indices_32_bit };
+}
+void gfx_draw_rep(const rep *r, int f, int n) { ready(); XsdkRepeatedIndices q = { r->addr, (u32)r->n, (u32)r->step, (u32)r->copies, r->wide }; xsdk_gpu_draw_indexed_instanced(XSDK_PRIMITIVE_TRIANGLE_LIST, &q, (u32)f, (u32)n); gfx_st.tris += (u32)(r->n / 3 * n); }
+static void screen(void) { if (screen_ready) return; NTSTATUS s = xsdk_present_begin(&screen_addr, 20000); if (!NT_SUCCESS(s)) die("the display stopped: 0x%08X", (unsigned)s); screen_ready = true; }
+static void frame_open(void)
+{
+	static u32 opened; if (opened == frame) return; opened = frame; u32 k = frame % RINGS; if (fence_of[k]) { ok(xsdk_gpu_wait(fence_of[k], 20000), "the graphics chip's last frame"); }
+	for (u32 i = 1; i < RINGS; i++) { u32 f = frame - RINGS + i; if (f < frame && fence_of[f % RINGS] && !xsdk_gpu_fence_done(fence_of[f % RINGS])) break; if (f < frame) done = f; }
+	if (frame > RINGS) { volatile u32 *c = clocks + (done % RINGS) * 8; u64 a = xsdk_gpu_clock_value(c), b = xsdk_gpu_clock_value(c + 4); if (b > a && b - a < 498750000ull) gpu_ms = (float)(b - a) * (1.0f / 498750.0f); }
+	xsdk_gpu_write_clock(xsdk_gpu_address(clocks + k * 8), false);
+}
+static void open_target(void) { xsdk_gpu_set_target(tw, th); xsdk_gpu_set_viewport(-0.5f, -0.5f, (float)tw, (float)th, 0, 1); state_now = -1; cur = -1; in_slot[0] = 0; target_open = true; }
+void gfx_begin(int w, int h, tex scratch) { frame_open(); tw = (u32)w; th = (u32)h; xsdk_gpu_set_target(tw, th); if (scratch) { xsdk_gpu_resolve_texture(&tx[scratch].t, 0xFF000000); } open_target(); memset(in_slot, 0, sizeof in_slot); }
+void gfx_scissor(int x, int y, int w, int h) { xsdk_gpu_set_scissor((u32)x, (u32)y, (u32)w, (u32)h); }
+void gfx_resolve(tex c, tex d)
+{
+	xsdk_gpu_set_resolve_clears(false, false); if (c) { xsdk_gpu_resolve_texture(&tx[c].t, 0); if (d) xsdk_gpu_set_target(tw, th); } if (d) xsdk_gpu_resolve_depth_texture(&tx[d].t); xsdk_gpu_set_resolve_clears(true, true); target_open = false; cur = -1; state_now = -1; memset(in_slot, 0, sizeof in_slot);
+}
+void gfx_present(int iv)
+{
+	(void)iv; screen(); xsdk_gpu_resolve(screen_addr, SCREEN_W, SCREEN_H, 0xFF000000); u32 k = frame % RINGS; xsdk_gpu_write_clock(xsdk_gpu_address(clocks + k * 8 + 4), true); fence_of[k] = xsdk_gpu_fence(); xsdk_present_end(); screen_ready = false; frame++; ring_at = 0; target_open = false; cur = -1; state_now = -1;
+}
+float gfx_gpu_ms(void) { return gpu_ms; }
+bool gfx_shot(const char *f) { (void)f; return false; }

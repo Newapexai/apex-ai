@@ -1,5 +1,15 @@
 # Changelog
 
+## Riding simulator for the Xbox 360, 1.0 (`ride-sim/xbox360/`)
+
+- The game rewritten in C with xsdk, as `default.xex` with a folder `Media`, for modded consoles (RGH or JTAG).
+- The whole map, the three machines and the rider, all sounds, seven kinds of weather, day and night, four camera mounts, menus and settings.
+- Controller with analogue triggers and rumble.
+- Wheelies: hold B and give gas. The game keeps the longest one of each machine.
+- The picture size follows the graphics chip's time, to stay at 30 pictures a second.
+- Tests: the same rides on a PC and on an emulated PowerPC give the same results; no memory errors or races found.
+- Not tested on a real console. The frame rate is worked out, not measured.
+
 ## Riding simulator 0.1 (separate project in `ride-sim/`)
 
 - An electric riding simulator for Windows, made with Godot. It shares the repository with APEX AI and nothing else.

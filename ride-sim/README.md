@@ -3,6 +3,8 @@
 An electric riding simulator for Windows, seen through an action camera on the rider's chest. It has three machines (Sur-Ron Light Bee X,
 KuKirin G2 Master, KuKirin G4) and one real place: 4.1 × 4.1 km of Durlești, the western edge of Chișinău and the forest between them.
 
+There is also a version for the Xbox 360, with wheelies: see [xbox360/](xbox360/README.md).
+
 It is a separate project that shares this repository. It does not use anything from the finance app, and the app does not use anything from here.
 
 ## Play

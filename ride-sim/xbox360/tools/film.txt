@@ -1,0 +1,7 @@
+# fitted to the PC version's film curve (AgX, contrast 1.35)
+FILM_SAT 0.894725
+FILM_A 2.00123
+FILM_B 0.474548
+FILM_C 1.98742
+FILM_D 1
+FILM_E 0.0801835

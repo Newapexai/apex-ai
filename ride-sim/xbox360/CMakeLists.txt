@@ -1,0 +1,13 @@
+# Durlești Ride for the Xbox 360, built with xsdk (github.com/xenosworks/xsdk). build.sh runs all of it.
+cmake_minimum_required(VERSION 3.25)
+project(ride360 C)
+set(GEN ${CMAKE_BINARY_DIR}/shaders CACHE PATH "What tools/shaders.py wrote")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${GEN}/shaders.txt)
+file(STRINGS ${GEN}/shaders.txt STAGES)
+list(TRANSFORM STAGES PREPEND ${GEN}/xe/)
+add_executable(ride360 src/base.c src/plat.c src/plat_x360.c src/gfx_x360.c src/pak.c src/ground.c src/roads.c src/chunks.c src/plants.c src/props.c src/ride.c src/bike.c src/sky.c src/cam.c src/fx.c src/scene.c src/ui.c src/sound.c src/main.c)
+set_target_properties(ride360 PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
+target_include_directories(ride360 PRIVATE src ${GEN})
+target_compile_options(ride360 PRIVATE -O2 -ffast-math -fno-finite-math-only -Wall -Wextra -Wno-misleading-indentation)
+xsdk_add_shaders(ride360 ${STAGES})
+xsdk_add_xex(ride360 TITLE_ID 0x52494445 NAME "Durlesti Ride" VERSION 1.0.0.0)

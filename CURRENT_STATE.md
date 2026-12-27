@@ -13,5 +13,8 @@ three news feeds (Yahoo Finance, Investing.com, GlobeNewswire), and CoinCap, Sto
 `ride-sim/README.md`. Its physics test, smoke test and ride matrix (126 rides) pass on 26 December 2026. Not verified: a real Windows PC and the frame rate on a real
 graphics card (`ride-sim/docs/performance.md`).
 
+`ride-sim/xbox360/` is the version for the Xbox 360 (C, xsdk). Start with its `README.md`. `host/test.sh` and `host/test.sh check` pass on
+27 December 2026. Not verified: a real console, and so the frame rate. Next step: read `default.log` from a first run on a console.
+
 ## Decisions
 See `docs/architecture.md`, `docs/data-providers.md` and `docs/security.md`.
