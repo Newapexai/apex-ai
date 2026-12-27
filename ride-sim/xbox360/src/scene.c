@@ -25,9 +25,9 @@ static void shadow(int k, v3 c, bool on)
 	for (int i = 0; i < 4; i++) { m->row[0][i] = vp.c[i][0] * (SH * .5f) + (i == 3 ? SH * .5f - .5f : 0); m->row[1][i] = vp.c[i][1] * (SH * -.5f) + (i == 3 ? SH * .5f - .5f : 0); m->row[2][i] = vp.c[i][2]; }      // in texels
 	static const float BIAS[3] = { .012f, .10f, .55f }; m->row[2][3] -= BIAS[k] / m->range;
 	view w = { .eye = cam.at.o, .lod = cam.at.o, .px = 0, .reach = k == 2 ? 220 : k ? 56 : 6 }; view_planes(&w, &vp); gfx_begin(SH, SH, shc); gfx_scissor(1, 1, SH - 2, SH - 2);      // the rim stays empty: beyond a map all is lit
-	if (on) {
+	if (on && !(scene_skip >> 13 & 1)) {
 		vs_frame(&vp); gfx_state(ST_ZTEST | ST_ZWRITE | ST_NOCOLOR | ST_BIAS);
-		if (!k) bike_shadow(); else { chunks_shadow(&w); gfx_state(ST_ZTEST | ST_ZWRITE | ST_NOCOLOR | ST_BIAS); if (k == 1) props_shadow(&w, 56); trees_shadow(&w, k == 1 ? 56 : 220); }
+		if (!k) { if (!(scene_skip & 1)) bike_shadow(); } else { if (!(scene_skip >> 1 & 1)) chunks_shadow(&w); gfx_state(ST_ZTEST | ST_ZWRITE | ST_NOCOLOR | ST_BIAS); if (k == 1 && !(scene_skip >> 2 & 1)) props_shadow(&w, 56); if (!(scene_skip >> 3 & 1)) trees_shadow(&w, k == 1 ? 56 : 220); }
 	}
 	gfx_scissor(0, 0, SH, SH); gfx_resolve(0, m->t);
 }
@@ -65,7 +65,7 @@ void scene_draw(const scene *s, float dt)
 	int k = scene_size, W = SIZE[k][0], H = SIZE[k][1]; scene_scale = W / 1280.0f; const xf *c = &cam.at; v3 fwd = mul(c->b.z, -1), e = c->o; float ex = sky.expo, tm = fposmod(sky.phase, 900), night = sky.night, bright = 1 + 3 * sky.flash; m4 v = view_of(c), p = persp(cam.tanx, cam.tany, .06f, 7000), vp = m4m(&p, &v);
 	memset(F, 0, sizeof F); set4(F[4], e, tm); F[5][0] = e.x; F[5][2] = e.z; F[5][3] = night; F[6][0] = .86f; F[6][1] = .5f; F[6][2] = sky.wind; F[6][3] = tm; set4(F[7], sky.light, 0); F[8][0] = ground_h0; F[8][1] = ground_hs; F[8][2] = sky.wet; F[8][3] = 2 * cam.tany / H; set4(F[9], c->b.x, 0); set4(F[10], c->b.y, 0); gfx_bind(16, TX.height); gfx_bind(18, TX.noise);
 	// shadows: the machine's every picture, the others when they have moved out of place, one at a time
-	bool sun = sky.light_rgb.y > 1e-5f; v3 h = norm(V3(fwd.x, 0, fwd.z)), at[3] = { mad(s->r->pos, V3(0, 1, 0), .7f), mad(e, h, 24), mad(e, h, 95) }; static const float FAR_[3] = { 0, 6, 42 }; bool one = false; shadow(0, at[0], sun);
+	bool sun = sky.light_rgb.y > 1e-5f; v3 h = norm(V3(fwd.x, 0, fwd.z)), at[3] = { mad(s->r->pos, V3(0, 1, 0), .7f), mad(e, h, 24), mad(e, h, 95) }; static const float FAR_[3] = { 0, 6, 42 }; bool one = false; static int hid; if (hid != scene_skip) { hid = scene_skip; M[1].made = M[2].made = false; } shadow(0, at[0], sun);
 	for (int i = 1; i < 3; i++) { smap *m = &M[i]; float dx = m->c.x - at[i].x, dz = m->c.z - at[i].z; bool lost = !m->made || dx * dx + dz * dz > FAR_[i] * FAR_[i] * 16 || dot(m->dir, sky.light) < .995f, due = lost || dx * dx + dz * dz > FAR_[i] * FAR_[i] || dot(m->dir, sky.light) < cosf((i == 1 ? .12f : .3f) * DEG); static u32 st; if (i == 2 && chunks_stamp() != st && !one) { st = chunks_stamp(); due = true; } if (due && (lost || !one)) { shadow(i, at[i], sun); one = true; } }
 	set4(P[0], e, tm); set4(P[1], sky.light, night); set4(P[2], mul(sky.light_rgb, ex), 0); for (int i = 0; i < 3; i++) for (int j = 0; j < 4; j++) P[3 + i][j] = sky.sh[i][j] * ex * bright;
 	set4(F[25], mul(sky.fog_far, ex * bright), sky.fog_k); set4(F[26], mul(sky.fog_sun, ex * bright), 0); P[8][0] = sky.wet; P[8][1] = sky.pud; P[8][2] = sky.rain; P[8][3] = ex;

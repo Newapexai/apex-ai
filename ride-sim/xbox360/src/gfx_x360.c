@@ -16,8 +16,24 @@ typedef struct { XsdkTexture t; XsdkSamplerState s; int fmt; } T; static T *tx; 
 typedef struct { XsdkShader sh; const XsdkBuiltShader *b; float (*lit)[4]; int lit0, litn; bool tried; } St; static St *stv, *stp;
 static u8 *ring; static u32 ring_at, frame = 1, fence_of[RINGS]; static tex bound[32], in_slot[32]; static int cur = -1; static bool vs_new, target_open; static u32 screen_addr; static bool screen_ready; static u32 tw, th;
 static u32 out_w = SCREEN_W, out_h = SCREEN_H, pic_y, pic_h = SCREEN_H; static bool chip_up, display_up;      // the screen's own picture, and the part of it the game fills
-static volatile u32 *clocks; static u32 done; static float gpu_ms; static int state_now = -1; static float VC[VS_ALL][4], PC[PS_ALL][4];
+static volatile u32 *clocks; static u32 done; static float gpu_ms; static int state_now = -1;
 static void ok(NTSTATUS s, const char *what) { if (!NT_SUCCESS(s)) die("%s failed: 0x%08X", what, (unsigned)s); }
+// The chip takes constants, and the places of vertices, in groups. A group written twice between two draws, first with one new thing and then with another, may
+// still show a console's draw the state in between, which no emulator does: in version 1.2 each draw of repeated things (poles, trunks, leaves, tree shadows) began
+// that way, and wrong posts and black bands flashed on the screen: the strongest suspect, not proven. So everything is collected here and ready() sends each group that differs once.
+// A mesh and its list of places are streams 0 and 3, as streams 0 to 2 are one group.
+static const u8 STREAM[2] = { 0, 3 }; static struct { u32 a, n; bool due; } place_of[2];
+typedef struct { float chip[256][4], game[VS_ALL][4]; bool due[64], any; int all, lo, hi, lit0, litn; } side; static side V __attribute__((aligned(16))) = { .all = VS_ALL }, P __attribute__((aligned(16))) = { .all = PS_ALL };
+static void want(side *s, int at, const float *v, int n) { for (int i = 0; i < n; i++, at++, v += 4) if (memcmp(s->chip[at], v, 16)) { memcpy(s->chip[at], v, 16); s->due[at >> 2] = s->any = true; } }
+static void keep(side *s, int f, const void *v, int n) { if (f + n > s->all) die("constants %d to %d", f, f + n); if (!memcmp(s->game[f], v, (size_t)n * 16)) return; memcpy(s->game[f], v, (size_t)n * 16); s->lo = mini(s->lo, f); s->hi = maxi(s->hi, f + n); }
+// A shader's own numbers lie after the game's, or in their place if it uses none of the game's: those come back with the next shader
+static void own(side *s, const St *q) { if (s->litn && s->lit0 < s->all) { s->lo = mini(s->lo, s->lit0); s->hi = maxi(s->hi, mini(s->all, s->lit0 + s->litn)); } s->lit0 = q->lit0; s->litn = q->litn; }
+static void settle(side *s) { for (int i = s->lo; i < s->hi; i++) if (i < s->lit0 || i >= s->lit0 + s->litn) want(s, i, s->game[i], 1); s->lo = s->all; s->hi = 0; }
+static void send(side *s)
+{
+	if (!s->any) return; s->any = false;
+	for (int g = 0, e; g < 64; g = e + 1) { for (e = g; e < 64 && e < g + 16 && s->due[e]; e++) s->due[e] = false; if (e > g) { (s == &V ? xsdk_gpu_set_vertex_constants : xsdk_gpu_set_pixel_constants)((u32)g * 4, s->chip[g * 4], (u32)(e - g) * 4); if (e == g + 16) e--; } }
+}
 static St *stage(const XsdkBuiltShader *b, const char *vs, int row)
 {
 	St *s = NULL; for (int i = 0; i < S_COUNT * 2; i++) { St *q = i < S_COUNT ? &stv[i] : &stp[i - S_COUNT]; if (q->b == b) return q; } s = b->type == XSDK_SHADER_VERTEX ? &stv[row] : &stp[row];
@@ -25,8 +41,8 @@ static St *stage(const XsdkBuiltShader *b, const char *vs, int row)
 	if (b->literal_count) { u32 lo = 999, hi = 0; for (u32 i = 0; i < b->literal_count; i++) { u32 r = b->literals[i].reg; if (r < lo) lo = r; if (r > hi) hi = r; } s->lit0 = (int)lo; s->litn = (int)(hi - lo + 1); s->lit = memalign(16, (size_t)s->litn * 16); if (!s->lit) die("Out of memory for shaders"); if ((u32)s->litn != b->literal_count) die("%s: its constants have a gap", shader_rows[row].name); for (u32 i = 0; i < b->literal_count; i++) memcpy(s->lit[b->literals[i].reg - lo], b->literals[i].values, 16); }
 	if (vs) {
 		static const u8 F[] = { XSDK_VERTEX_FLOAT1, XSDK_VERTEX_FLOAT2, XSDK_VERTEX_FLOAT3, XSDK_VERTEX_FLOAT4, XSDK_VERTEX_UBYTE4N, XSDK_VERTEX_BYTE4N, XSDK_VERTEX_UBYTE4, XSDK_VERTEX_USHORT2N, XSDK_VERTEX_SHORT2N, XSDK_VERTEX_SHORT2, XSDK_VERTEX_USHORT4N, XSDK_VERTEX_SHORT4N };
-		const layout *l = layout_of(vs, row); XsdkVertexElement e[8]; memset(e, 0, sizeof e); u32 st[XSDK_VERTEX_STREAMS] = { l->stride[0], l->stride[1] };
-		for (int k = 0; k < l->n; k++) { vin v = l->v[k]; e[k] = (XsdkVertexElement){ .usage = v.loc == 0 ? XSDK_USAGE_POSITION : v.loc == 1 ? XSDK_USAGE_COLOR : XSDK_USAGE_TEXCOORD, .usage_index = v.loc < 2 ? 0 : v.loc - 2u, .format = F[v.fmt], .stream = v.stream, .offset_bytes = v.off, .per_instance = per_instance(l, k) }; }
+		const layout *l = layout_of(vs, row); XsdkVertexElement e[8]; memset(e, 0, sizeof e); u32 st[XSDK_VERTEX_STREAMS] = { 0 }; for (int i = 0; i < 2; i++) st[STREAM[i]] = l->stride[i];
+		for (int k = 0; k < l->n; k++) { vin v = l->v[k]; e[k] = (XsdkVertexElement){ .usage = v.loc == 0 ? XSDK_USAGE_POSITION : v.loc == 1 ? XSDK_USAGE_COLOR : XSDK_USAGE_TEXCOORD, .usage_index = v.loc < 2 ? 0 : v.loc - 2u, .format = F[v.fmt], .stream = STREAM[v.stream], .offset_bytes = v.off, .per_instance = per_instance(l, k) }; }
 		ok(xsdk_shader_set_vertex_layout(&s->sh, e, (u32)l->n, st), vs); if (shader_rows[row].vn) ok(xsdk_shader_move_textures(&s->sh, VT_SLOT), "vertex textures");
 	}
 	return s;
@@ -62,7 +78,7 @@ void gfx_open(void)
 	display();
 	tx = calloc(LOG_TX, sizeof *tx); stv = calloc(S_COUNT, sizeof *stv); stp = calloc(S_COUNT, sizeof *stp);
 	for (int i = 0; i < S_COUNT; i++) { pv[i] = stage(shader_built[i][0], shader_rows[i].vs, i); pp[i] = stage(shader_built[i][1], NULL, i); }
-	log_line("%d shaders ready", S_COUNT * 2); reach("start"); ring = gpu_alloc(RING * RINGS); clocks = gpu_alloc(4096); log_line("chip ready");
+	log_line("%d shaders ready", S_COUNT * 2); reach("start"); memset(V.due, 1, 64); memset(P.due, 1, 63); V.any = P.any = true; ring = gpu_alloc(RING * RINGS); clocks = gpu_alloc(4096); log_line("chip ready");
 }
 int tex_bytes(int f, int w, int h) { int b = ((w + 3) / 4) * ((h + 3) / 4); return f == FMT_DXT1 || f == FMT_DXT5A ? b * 8 : f == FMT_DXT5 ? b * 16 : f == FMT_R8 ? w * h : f == FMT_R16 ? w * h * 2 : w * h * 4; }
 static const u8 XF[] = { XSDK_FORMAT_DXT1, XSDK_FORMAT_DXT5, XSDK_FORMAT_R8, XSDK_FORMAT_R8G8B8A8, XSDK_FORMAT_DXT5A, XSDK_FORMAT_R16, XSDK_FORMAT_A8R8G8B8, XSDK_FORMAT_D24S8 };
@@ -79,17 +95,17 @@ void tex_put(tex i, int lv, int row, int rows, const void *d) { T *t = &tx[i]; b
 void tex_wrote(tex i) { xsdk_gpu_invalidate(tx[i].t.address, tx[i].t.size_bytes); }
 void *gpu_alloc(u32 n) { void *p = (void *)xsdk_gpu_alloc(n); if (!p) die("no graphics memory for %u bytes", (unsigned)n); return p; }
 u32 gpu_addr(const void *p) { return xsdk_gpu_address(p); }
-void gpu_copy(void *to, const void *from, u32 n) { memcpy(to, from, n); }
+void gpu_copy(void *to, const void *from, u32 n) { memcpy(to, from, n); __asm__ volatile("sync" ::: "memory"); }      // by any thread: what it wrote is in memory before it says so
 void gpu_wrote(const void *p, u32 n) { __asm__ volatile("sync" ::: "memory"); xsdk_gpu_invalidate(xsdk_gpu_address(p), n); }
-// The ring's memory was read three pictures ago and the chip's vertex cache may still hold that: it has to be told each time
-u32 dyn_put(const void *d, u32 n) { u32 m = (n + 63) & ~63u; if (ring_at + m > RING) return 0; u8 *p = ring + (frame % RINGS) * RING + ring_at; ring_at += m; memcpy(p, d, n); gpu_wrote(p, n); return gpu_addr(p); }
+// The ring's memory was read three pictures ago and the chip's vertex cache may still hold that: it has to be told each time. It forgets whole pages of 4 KB,
+// so each piece begins one, and none that is being read goes with it
+u32 dyn_put(const void *d, u32 n) { u32 m = (n + 4095) & ~4095u; if (ring_at + m > RING) return 0; u8 *p = ring + (frame % RINGS) * RING + ring_at; ring_at += m; memcpy(p, d, n); gpu_wrote(p, n); return gpu_addr(p); }
 u32 gfx_frame(void) { return frame; } u32 gfx_done(void) { return done; }
 void gfx_use(int s) { if (s == cur) return; cur = s; vs_new = true; }
 void gfx_bind(int b, tex t) { bound[b] = t; }
-static u32 changed(float (*c)[4], int f, const void *v, int n) { if (!memcmp(c[f], v, (size_t)n * 16)) return 0; memcpy(c[f], v, (size_t)n * 16); return 1; }
-void gfx_vs(int f, const void *v, int n) { if (changed(VC, f, v, n)) xsdk_gpu_set_vertex_constants((u32)f, v, (u32)n); }
-void gfx_ps(int f, const void *v, int n) { if (changed(PC, f, v, n)) xsdk_gpu_set_pixel_constants((u32)f, v, (u32)n); }
-void gfx_stream(int s, u32 a, u32 n) { xsdk_gpu_set_vertices((u32)s, a, n); }
+void gfx_vs(int f, const void *v, int n) { keep(&V, f, v, n); }
+void gfx_ps(int f, const void *v, int n) { keep(&P, f, v, n); }
+void gfx_stream(int s, u32 a, u32 n) { if (place_of[s].a == a && place_of[s].n == n) return; place_of[s].a = a; place_of[s].n = n; place_of[s].due = true; }
 void gfx_state(int b)
 {
 	if (b == state_now) return; state_now = b; static struct { bool made; XsdkDepthStencilState d; XsdkBlendState b; XsdkRasterState r; } S[256]; 
@@ -101,28 +117,31 @@ void gfx_state(int b)
 	xsdk_gpu_set_depth_stencil(&S[b].d); xsdk_gpu_set_blend(&S[b].b); xsdk_gpu_set_raster(&S[b].r);
 }
 static void bind(int slot, tex t) { if (in_slot[slot] == t) return; in_slot[slot] = t; xsdk_gpu_set_texture((u32)slot, &tx[t].t, &tx[t].s); }
-static int over_0, over_n;
 static void ready(void)
 {
 	tried(); const ShaderRow *r = &shader_rows[cur]; St *v = pv[cur], *p = pp[cur]; if (!v->tried || !p->tried) { v->tried = p->tried = true; trial = cur; }
 	// after an instanced shader's own constant comes the number its first corner has. xsdk leaves writing it to the caller, and without it every quad made from gl_VertexIndex
-	// (far trees, rain, lights, dust, wires) shrinks to nothing or flies about. A shader that doesn't have it has a number of its own there, written next
+	// (far trees, rain, lights, dust, wires) shrinks to nothing or flies about. A shader that doesn't have it has a number of its own there, put over it
 	static const float first_corner[4];
-	if (vs_new) { vs_new = false; xsdk_gpu_set_shaders(&v->sh, &p->sh); if (v->sh.instanced) xsdk_gpu_set_vertex_constants(v->sh.instance_constant + 1, first_corner, 1); if (v->litn) xsdk_gpu_set_vertex_constants((u32)v->lit0, v->lit[0], (u32)v->litn); if (p->lit0 >= PS_ALL || !p->litn) { if (over_n) { int n = over_n; over_n = 0; xsdk_gpu_set_pixel_constants((u32)over_0, PC[over_0], (u32)n); } } else { over_0 = p->lit0; over_n = mini(p->litn, PS_ALL - p->lit0); } if (p->litn) xsdk_gpu_set_pixel_constants((u32)p->lit0, p->lit[0], (u32)p->litn); }      // a shader without constants of the game's keeps its own numbers in their place: the game's are put back for the next
+	if (vs_new) { vs_new = false; xsdk_gpu_set_shaders(&v->sh, &p->sh); own(&V, v); own(&P, p); if (v->sh.instanced && v->lit0 != (int)v->sh.instance_constant + 1) want(&V, (int)v->sh.instance_constant + 1, first_corner, 1); if (v->litn) want(&V, v->lit0, v->lit[0], v->litn); if (p->litn) want(&P, p->lit0, p->lit[0], p->litn); }
+	settle(&V); settle(&P); for (int i = 0; i < 2; i++) if (place_of[i].due) { place_of[i].due = false; xsdk_gpu_set_vertices(STREAM[i], place_of[i].a, place_of[i].n); }
 	for (int i = 0; i < r->vn; i++) bind(VT_SLOT + i, bound[r->vb[i]]);
 	for (int i = 0; i < r->pn; i++) bind(i, bound[r->pb[i]]);
 	gfx_st.draws++;
 }
-void gfx_draw(int n) { ready(); xsdk_gpu_draw(XSDK_PRIMITIVE_TRIANGLE_LIST, (u32)n); gfx_st.tris += (u32)n / 3; }
-void gfx_draw_idx(u32 a, int n) { ready(); gfx_st.tris += (u32)n / 3; while (n > 0) { int k = mini(n, 65535 / 3 * 3); xsdk_gpu_draw_indexed(XSDK_PRIMITIVE_TRIANGLE_LIST, a, (u32)k, false); a += (u32)k * 2; n -= k; } }
-void gfx_draw_inst(int v, int f, int n) { ready(); xsdk_gpu_draw_instanced(XSDK_PRIMITIVE_TRIANGLE_LIST, (u32)v, (u32)f, (u32)n); gfx_st.tris += (u32)(v / 3 * n); }
+static void go(void) { send(&V); send(&P); }
+void gfx_draw(int n) { ready(); go(); xsdk_gpu_draw(XSDK_PRIMITIVE_TRIANGLE_LIST, (u32)n); gfx_st.tris += (u32)n / 3; }
+void gfx_draw_idx(u32 a, int n) { ready(); go(); gfx_st.tris += (u32)n / 3; while (n > 0) { int k = mini(n, 65535 / 3 * 3); xsdk_gpu_draw_indexed(XSDK_PRIMITIVE_TRIANGLE_LIST, a, (u32)k, false); a += (u32)k * 2; n -= k; } }
+// How a corner's number divides into copy and corner: xsdk's own numbers (its src/gpu_draw.c, put_instance_group), but sent together with the rest of their group
+static void copies(int step, int first) { const float c[4] = { (float)(1.0 / step), step & (step - 1) ? (float)(0.5 / step) : 0, (float)step, (float)first }; want(&V, (int)pv[cur]->sh.instance_constant, c, 1); go(); }
+void gfx_draw_inst(int v, int f, int n) { ready(); for (int m = 65535 / v, k; n > 0; f += k, n -= k) { k = mini(n, m); copies(v, f); xsdk_gpu_draw(XSDK_PRIMITIVE_TRIANGLE_LIST, (u32)(k * v)); gfx_st.tris += (u32)(v / 3 * k); } }
 void gfx_repeat(rep *r, const u16 *idx, int n, int c)
 {
 	u32 *w = malloc((size_t)n * 4); for (int i = 0; i < n; i++) w[i] = idx[i]; u32 b = xsdk_gpu_repeated_index_bytes(w, (u32)n, (u32)c);
 	static u8 *pool; static u32 left; b = (b + 63) & ~63u; if (b > left) { left = b > (2u << 20) ? b : 2u << 20; pool = gpu_alloc(left); } XsdkRepeatedIndices q; xsdk_gpu_repeat_indices(&q, (volatile u32 *)pool, w, (u32)n, (u32)c); gpu_wrote(pool, b); pool += b; left -= b; free(w);
 	*r = (rep){ q.address, (int)q.index_count, (int)q.step, (int)q.copies, q.indices_32_bit };
 }
-void gfx_draw_rep(const rep *r, int f, int n) { ready(); XsdkRepeatedIndices q = { r->addr, (u32)r->n, (u32)r->step, (u32)r->copies, r->wide }; xsdk_gpu_draw_indexed_instanced(XSDK_PRIMITIVE_TRIANGLE_LIST, &q, (u32)f, (u32)n); gfx_st.tris += (u32)(r->n / 3 * n); }
+void gfx_draw_rep(const rep *r, int f, int n) { ready(); for (int k; n > 0; f += k, n -= k) { k = mini(n, r->copies); copies(r->step, f); xsdk_gpu_draw_indexed(XSDK_PRIMITIVE_TRIANGLE_LIST, r->addr, (u32)(k * r->n), r->wide); gfx_st.tris += (u32)(r->n / 3 * k); } }
 static void screen(void) { if (screen_ready) return; NTSTATUS s = xsdk_present_begin(&screen_addr, 8000); if (!NT_SUCCESS(s)) die("The display stopped: 0x%08X", (unsigned)s); screen_ready = true; }
 static void frame_open(void)
 {

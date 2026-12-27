@@ -14,9 +14,10 @@ three news feeds (Yahoo Finance, Investing.com, GlobeNewswire), and CoinCap, Sto
 graphics card (`ride-sim/docs/performance.md`).
 
 `ride-sim/xbox360/` is the version for the Xbox 360 (C, xsdk). Start with its `README.md`. Version 1.0 failed to start on a real console;
-1.1 started and rode there, with a broken picture; 1.2 fixes the faults found since (`CHANGELOG.md`). `host/test.sh`, `host/test.sh check` and
-`host/xex_test.sh` (the real `default.xex` on a pretend console, pictures included) pass on 27 December 2026. Not verified: 1.2 on a real console, and
-the frame rate. Next step: a photo and `default.log` from the first run of 1.2.
+1.1 rode there with a broken picture; 1.2 was better, but wrong posts and black bands flashed; 1.3 removes the strongest suspect and smaller faults
+(`CHANGELOG.md`). `host/test.sh`, `host/test.sh check` and `host/xex_test.sh` (the real `default.xex` on a pretend console, pictures included) passed for
+1.2; for 1.3 the full run is not finished yet. Not verified: 1.3 on a real console, and the frame rate. Next step: a photo and `default.log` from the first run of 1.3; if something still
+flashes, which line of Settings, "Test: hide" makes it stop.
 
 ## Decisions
 See `docs/architecture.md`, `docs/data-providers.md` and `docs/security.md`.

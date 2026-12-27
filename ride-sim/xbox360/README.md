@@ -37,12 +37,16 @@ and says which shader differs. `host/xex_test.sh look` does that for eight rides
 save any picture, `xenos` draws it again and lists its draws.)
 
 What the model can't show: a cache on the chip that still holds old data, and the three shader engines working side by side. Two faults of 1.1 were of that kind.
-The console stays the real test, and version 1.2 has not run on one yet. `default.log` next to `default.xex` names every step of the start and every
+Version 1.2 ran on the console without those, but wrong posts and black bands still flashed. The model can't show why. The strongest suspect is numbers that were sent
+twice before a draw, which `host/xex_run.c` now reports. The console stays the real test, and version 1.3 has not run on one yet. If something is still wrong there,
+Settings, "Test: hide" leaves out one kind of thing after another until the fault goes with it. `default.log` next to `default.xex` names every step of the start and every
 shader the first time the chip has finished with it, so the last line shows where a stop happened.
 
 ## What xsdk needs from the game
 
 - `VT_SLOT`: the 32 texture places are shared by the vertex and the pixel program. The vertex program's begin at 23; `tools/shaders.py` stops if they meet.
+- Each group of four numbers, and of three places of vertices, only once between two draws (`ready()` and `send()` in `gfx_x360.c`). xsdk writes a group at each call,
+  so a mesh and its list of places are streams 0 and 3, which are not in one group.
 - `gpu_wrote` after every write to memory the chip reads, the per-picture ring included.
 - `gl_VertexIndex` counts from a constant that the caller must set, just after the instance constant (`ready()` in `gfx_x360.c`).
 - `length`, `distance` and `normalize` of a `vec2` also count the register's other two numbers. `tools/shaders.py` puts its own in their place.

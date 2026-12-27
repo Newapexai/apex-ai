@@ -24,8 +24,9 @@ layout(binding = 13) uniform sampler2D shN;
 layout(location = 10) in vec3 qX;
 layout(binding = 15) uniform sampler2D shF;
 #endif
-// even light from the whole sky and the ground, as four numbers a colour
-vec3 ambient(vec3 n) { vec4 v = vec4(n, 1.0); return max(vec3(dot(P[3], v), dot(P[4], v), dot(P[5], v)), vec3(0.0)); }
+// even light from the whole sky and the ground, as four numbers a colour. Four numbers give what looks straight down next to nothing, and eaves and the tops of windows came
+// out as black dashes: they get at least a fifth of the light around, about what a sunlit street sends up
+vec3 ambient(vec3 n) { vec4 v = vec4(n, 1.0); return max(vec3(dot(P[3], v), dot(P[4], v), dot(P[5], v)), vec3(P[3].w, P[4].w, P[5].w) * 0.2); }
 vec3 envmap(vec3 r, float ro) { vec3 e = textureLod(envT, r.xz * inversesqrt(8.0 * r.y + 8.004) + 0.5, ro * 4.6).rgb; return e * e * P[24].x; }
 #define SHADOW_AT(res, tex, q) { vec2 f = fract(q.xy), u = (q.xy - f) * (1.0 / 1024.0) + 0.5 / 1024.0; const vec2 e = vec2(1.0 / 1024.0, 0.0); vec4 d = vec4(textureLod(tex, u, 0.0).r, textureLod(tex, u + e.xy, 0.0).r, textureLod(tex, u + e.yx, 0.0).r, textureLod(tex, u + e.xx, 0.0).r), l = step(vec4(sat(q.z)), d); vec2 m = mix(l.xz, l.yw, f.x); res = mix(m.x, m.y, f.y); }
 // 1 in the sun, 0 in shadow. The rim of every map is lit, so beyond its edge nothing is dark

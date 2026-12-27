@@ -71,17 +71,20 @@ static bool ucode(u32 at, u32 n, int stage)      // vertex and texture fetches o
 	}
 	return ok;
 }
+static u32 n_draw = 1;
 static void draw_check(u32 init, u32 base, u32 size, bool dma)
 {
 	draws++; frames_draws++; u32 mode = R[0x2208] & 7, n = init >> 16, split = R[0x0D00], pg = R[0x2180]; u32 vr = (pg & 0xFF) + 1, pr = (pg >> 8 & 0xFF) + 1;
 	if (dma) { u32 a = base & 0x1FFFFFFF, by = n * (init >> 11 & 1 ? 4 : 2); if (!gpu_owns(a & ~3u, by)) problem("indices at %08X, %u bytes, aren't in the game's memory", a, by); (void)size; }
 	if (vr > (split >> 12 & 0xFF) && !(pg & 0x80)) problem("vertex shader with %u registers, share %u", vr, split >> 12 & 0xFF); if (pr > (split >> 4 & 0xFF) && !(pg & 0x8000)) problem("pixel shader with %u registers, share %u", pr, split >> 4 & 0xFF);
-	if (vs_n) ucode(vs_at, vs_n, 0); chip(init, base, dma);
+	if (vs_n) ucode(vs_at, vs_n, 0); chip(init, base, dma); n_draw++;
 	if (mode == 6) { resolves++; u32 d = R[0x2319] & 0x1FFFFFFF, p = R[0x231A], pitch = p & 0x3FFF, hgt = p >> 16 & 0x3FFF, fmt = R[0x231B] >> 7 & 0x3F; u32 bpp = fmt == 26 || fmt == 32 ? 8 : 4; u32 c = R[0x2318]; if ((c >> 20 & 3) != 3) { if (!pitch || !gpu_owns(d & ~0xFFFu, pitch * (hgt ? hgt : 1) * bpp)) problem("a picture is copied to %08X, %ux%u, outside the game's memory (copy control %08X)", d, pitch, hgt, c); } return; }
 	if (ps_n && mode == 4) ucode(ps_at, ps_n, 1);
 }
 static void run(u32 phys, u32 n, int deep);
-static void put(u32 r, u32 v) { if (r >= 0x8000) { problem("command writes register %X", r); return; } R[r] = v; note(r, v, 0); if (r == 0x0A31) R[r] = 0; }
+// Constants and the places of vertices and textures: a console's draw may still see what stood there before the last of two different writes, so there must be only one between draws
+static u32 put_in[0x8C0]; static bool two_writes(u32 r, u32 v) { u32 i = r - 0x4000; bool two = put_in[i] == n_draw && R[r] != v; put_in[i] = n_draw; return two; }
+static void put(u32 r, u32 v) { if (r >= 0x8000) { problem("command writes register %X", r); return; } if (r >= 0x4000 && r < 0x48C0 && two_writes(r, v)) problem("register %X is written twice, %08X and then %08X, before draw %u", r, R[r], v, n_draw); R[r] = v; note(r, v, 0); if (r == 0x0A31) R[r] = 0; }
 static u32 one(u32 (*at)(u32), u32 left, int deep)
 {
 	u32 h = at(0), t = h >> 30; packets++; if (t == 2) return 1; u32 n = (h >> 16 & 0x3FFF) + 1; if (n + 1 > left) { problem("command %08X goes past the end of its buffer (%u left)", h, left); return left; }

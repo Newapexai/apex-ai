@@ -1,4 +1,4 @@
-DURLESTI RIDE for the Xbox 360, version 1.2
+DURLESTI RIDE for the Xbox 360, version 1.3
 ===========================================
 
 An electric riding simulator, seen through an action camera. Three machines
@@ -42,6 +42,9 @@ FRAME RATE
   reached into default.log, every 20 seconds, next to default.xex.
 
 IF PARTS OF THE PICTURE VANISH OR FLICKER
+  In the menu, open Settings and go to the last line, "Test: hide". Left and
+  right leave out one kind of thing after another: houses, poles, trees, grass
+  and so on. If the fault goes away with one of them, please report which one.
   Hold BACK while the game loads, until the menu appears. It then draws in a
   slower way that the graphics chip can't get wrong. If that helps, please
   report it.

@@ -1,5 +1,20 @@
 # Changelog
 
+## Riding simulator for the Xbox 360, 1.3 (`ride-sim/xbox360/`)
+
+Version 1.2 ran on a real console: the strips and spikes of 1.1 were gone, but wrong posts and black bands flashed in the street.
+
+- Every draw of repeated things (poles, signs, trunks, leaves, grass, tree shadows) began by sending the chip its numbers twice, first with the last thing's list of
+  places and then with its own. A console may still show the first. Each group of numbers now goes out once a draw. It is the strongest suspect, not a proven
+  cause: no emulator shows the fault.
+- Numbers that were zero from the start were never sent, and the dashboard's could stay in their place. Now all are sent at the first draw.
+- What the loading threads write is in memory before they say so, and the lists of one picture no longer share pages of the chip's cache.
+- Window panes flickered into their walls. Seen on a PC too, and fixed.
+- Eaves and the tops of windows were black dashes, as nothing lit them from below. They now get light from the ground.
+- New in Settings, "Test: hide": leaves one kind of thing out of the picture. If a fault goes with it, that is where to look.
+- `host/xex_test.sh` now reports numbers that are sent twice. It finds 1761 in the first 62 pictures of version 1.2 and none in this one.
+- Not yet run on a real console in this version. The frame rate is still not known.
+
 ## Riding simulator for the Xbox 360, 1.2 (`ride-sim/xbox360/`)
 
 Version 1.1 started and rode on a real console, with a broken picture. Found and fixed:

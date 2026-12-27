@@ -27,7 +27,7 @@ void props_open(void)
 		W[k].n = at - W[k].first; W[k].lo = sub(lo, V3(1, 3, 1)); W[k].hi = add(hi, V3(1, 1, 1)); }
 	wire_at = to_gpu(g, (u32)at * 32); free(g); free(d);
 }
-static int cnt[KINDS]; static float I[KINDS][400][8];
+static int cnt[KINDS]; static float I[KINDS][400][8]; static u32 at[KINDS];
 static void collect(const view *v, float cap)
 {
 	memset(cnt, 0, sizeof cnt); for (int c = 0; c < 256; c++) {
@@ -35,15 +35,21 @@ static void collect(const view *v, float cap)
 		for (int i = first[c]; i < first[c + 1]; i++) { const float *p = D_[i]; int k = (int)p[0]; float r = minf(REACH[k], cap); if (d > r || !M[k].nr || cnt[k] == 400) continue; dx = p[1] - v->lod.x; dz = p[3] - v->lod.z; if (dx * dx + dz * dz > r * r || !ball_in(v, V3(p[1], p[2] + M[k].rad * .5f, p[3]), M[k].rad)) continue; float q = rnd_of(p), *o = I[k][cnt[k]++]; o[0] = p[1]; o[1] = p[2]; o[2] = p[3]; o[3] = p[4]; o[4] = p[5]; o[5] = q; o[6] = k == POLE_LAMP && q < .55f; o[7] = 0; }
 	}
 }
+// All kinds' lists in one piece, written before the first draw
+static bool lists(void)
+{
+	static float all[KINDS * 400][8]; int n = 0; for (int k = 0; k < KINDS; k++) { at[k] = (u32)n * 32; memcpy(all[n], I[k], (size_t)cnt[k] * 32); n += cnt[k]; }
+	u32 a = n ? dyn_put(all, (u32)n * 32) : 0; for (int k = 0; k < KINDS; k++) at[k] = a && cnt[k] ? a + at[k] : 0; return a != 0;
+}
 void props_draw(const view *v)
 {
-	static u32 at[KINDS]; collect(v, 9999); for (int k = 0; k < KINDS; k++) at[k] = cnt[k] ? dyn_put(I[k], (u32)cnt[k] * 32) : 0; float D[4] = { 0, 0, 0, 32 }; gfx_bind(1, TX.noise); gfx_bind(16, TX.height); gfx_state(ST_ZTEST | ST_ZWRITE);
+	collect(v, 9999); if (!lists()) return; float D[4] = { 0, 0, 0, 32 }; gfx_bind(1, TX.noise); gfx_bind(16, TX.height); gfx_state(ST_ZTEST | ST_ZWRITE);
 	static const int SH[3] = { S_WALL_INST, S_SIGN, S_LAMP_HEAD };
 	for (int s = 0; s < 3; s++) { gfx_use(DARKER(SH[s])); gfx_vs(VS_D, D, 1); if (s == 1) { gfx_bind(2, TX.signs); gfx_bind(3, TX.names); } for (int k = 0; k < KINDS; k++) if (at[k]) for (int i = 0; i < M[k].nr; i++) { if (M[k].r[i].sh != s) continue; if (!s) { gfx_bind(2, TX.ba[M[k].r[i].key]); gfx_bind(3, TX.bn[M[k].r[i].key]); } gfx_stream(0, M[k].r[i].v, (u32)M[k].r[i].nv * 24); gfx_stream(1, at[k], (u32)cnt[k] * 32); gfx_draw_rep(&M[k].r[i].r, 0, cnt[k]); } }
 }
 void props_shadow(const view *v, float reach)
 {
-	collect(v, reach + 12); float D[4] = { 0, 0, 0, 32 }; gfx_use(S_D_WALL_INST); gfx_vs(VS_D, D, 1); for (int k = 0; k < KINDS; k++) { if (!cnt[k]) continue; u32 a = dyn_put(I[k], (u32)cnt[k] * 32); if (!a) return; gfx_stream(1, a, (u32)cnt[k] * 32); for (int i = 0; i < M[k].nr; i++) { gfx_stream(0, M[k].r[i].v, (u32)M[k].r[i].nv * 24); gfx_draw_rep(&M[k].r[i].r, 0, cnt[k]); } }
+	collect(v, reach + 12); if (!lists()) return; float D[4] = { 0, 0, 0, 32 }; gfx_use(S_D_WALL_INST); gfx_vs(VS_D, D, 1); for (int k = 0; k < KINDS; k++) { if (!at[k]) continue; gfx_stream(1, at[k], (u32)cnt[k] * 32); for (int i = 0; i < M[k].nr; i++) { gfx_stream(0, M[k].r[i].v, (u32)M[k].r[i].nv * 24); gfx_draw_rep(&M[k].r[i].r, 0, cnt[k]); } }
 }
 void wires_draw(const view *v, const float colour[4])
 {

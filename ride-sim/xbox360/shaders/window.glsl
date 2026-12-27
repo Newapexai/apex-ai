@@ -19,7 +19,8 @@ void main() {
 #ifdef DARK
 	nrm.w = exp2(-max(p.y - F[8].x - F[8].y * textureLod(heightT, (p.xz + 2048.5) / 4096.0, 0.0).r - 6.0, 0.0) * 0.33);
 #endif
-	gl_Position = project(p);
+	// the pane lies millimetres before its wall, too little for the depth of a point far off: nearer along the line of sight, its place on the picture stays the same
+	vec3 e = CAM - p; float d = length(e); gl_Position = project(p + e * min(0.001 + 0.012 / max(d, 0.1) + d * 2e-6, 0.2));
 }
 //@ps
 #include "ps.glsl"
