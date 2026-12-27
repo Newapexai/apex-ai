@@ -61,7 +61,7 @@ void gfx_state(int b)
 }
 static void ready(void)
 {
-	const ShaderRow *r = &shader_rows[cur]; 
+	const ShaderRow *r = &shader_rows[cur];
 	for (int i = 0; i < r->pn; i++) { if (!bound[r->pb[i]]) die("%s has no texture %d", r->name, r->pb[i]); glBindTextureUnit(r->pb[i], tx[bound[r->pb[i]]].id); }
 	static u32 va, pa; if (dirtyv) { va = dyn_put(VC, sizeof VC); dirtyv = false; if (!va) die("ring"); } if (dirtyp) { pa = dyn_put(PC, sizeof PC); dirtyp = false; if (!pa) die("ring"); }
 	glBindBufferRange(GL_UNIFORM_BUFFER, 20, arena, va, sizeof VC); glBindBufferRange(GL_UNIFORM_BUFFER, 21, arena, pa, sizeof PC); for (int i = 0; i < 2; i++) if (lay->stride[i]) glBindVertexBuffer((GLuint)i, arena, st_addr[i], lay->stride[i]); gfx_st.draws++;
