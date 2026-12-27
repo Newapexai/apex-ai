@@ -9,7 +9,7 @@ signed by Microsoft, so it only starts on a modded console (RGH or JTAG). How to
 | `src/` | The game. Only `plat_x360.c` and `gfx_x360.c` know the console |
 | `shaders/` | Shaders in GLSL; `tools/shaders.py` makes the variants |
 | `tools/` | Turns the files in `../game` into `Media/`: big-endian, DXT textures, thinned models |
-| `host/` | The same game on a PC, for tests: with OpenGL, or adding up everything it would send to the graphics chip |
+| `host/` | Tests on a PC: the same game with OpenGL, or adding up everything it would send to the graphics chip; and a pretend console that runs the finished `default.xex` |
 
 ## Build
 
@@ -23,8 +23,16 @@ XSDK=~/xsdk TOOLCHAIN=~/xsdk-gcc ./build.sh           # ../build/Durlesti-Ride-X
 ```bash
 host/test.sh          # riding physics and wheelies; three rides on this PC and on an emulated big-endian PowerPC must give the same sums
 host/test.sh check    # memory errors and races between threads
+host/xex_test.sh      # runs the finished default.xex itself; needs `pip install unicorn` (GPL 2, a test tool, not part of the game)
 host/test.sh play 5 2,A 5 2,A 5 60,rt=1@street     # a scripted ride with pictures and sound
 ```
+
+`host/xex_test.sh` exists because version 1.0 passed the other two and still went back to the dashboard on the first real console: a limit in
+`gfx_x360.c`, which they don't run, stopped it at its first shader, and the message screen failed as well. The pretend console runs the real
+file's machine code with its own kernel, display, sound, controller and a checker for the graphics chip's commands. It draws nothing.
+
+The console stays the real test. Version 1.1 has not run on one yet. `default.log` next to `default.xex` names every step of the start and every
+shader the first time the chip has finished with it, so the last line shows where a stop happened.
 
 ## What is known about speed, and what is not
 

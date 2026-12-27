@@ -1,7 +1,7 @@
 // Mixes the machine, tyres, wind and surroundings from loops by what the physics is doing. Port of sound.gd with its own small mixer.
 #include <stdio.h>
 #include "game.h"
-typedef struct { char name[25]; int rate, ch, n; const u8 *d; } snd; static snd *S_; static int ns; enum { B_MOTOR, B_TYRES, B_WIND, B_WORLD, B_MAIN, BUSES };
+enum { MARKS = 16 }; typedef struct { job j; char name[25]; int rate, ch, n; const u8 *d; bool marked; int pr[MARKS][2], ix[MARKS][2]; } snd; static snd *S_; static int ns; enum { B_MOTOR, B_TYRES, B_WIND, B_WORLD, B_MAIN, BUSES };
 enum { L_M0, L_M1, L_M2, L_INV, L_CHAIN, L_ASPH, L_ROUGH, L_GRAV, L_DIRT, L_GRASS, L_PAV, L_WET, L_KNOBS, L_SKID, L_BRAKE, L_WLOW, L_WMID, L_WHIGH, L_HELMET, L_LEAVES, L_CITY, L_RLIGHT, L_RHEAVY, LOOPS, SHOTS = 8, BIRDS = 7, CRICKS = 5, V_SHOT = LOOPS, V_BIRD = V_SHOT + SHOTS, V_CRICK = V_BIRD + BIRDS, VOICES = V_CRICK + CRICKS };
 static const char *const LN[LOOPS] = { "", "", "", "inverter", "chain", "tyre_asphalt", "tyre_rough", "tyre_gravel", "tyre_dirt", "tyre_grass", "tyre_paving", "tyre_wet", "knobs", "skid", "brake", "wind_low", "wind_mid", "wind_high", "rain_helmet", "leaves", "city", "rain_light", "rain_heavy" };
 static const u8 LB_[LOOPS] = { 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3 };
@@ -16,6 +16,16 @@ static inline void feed(voice *v)      // the next sample of each channel
 		int b = s->d[c * (s->n >> 1) + (v->at >> 1)], q = v->at & 1 ? b >> 4 : b & 15, st = STEP[v->ix[c]], d = st >> 3; if (q & 4) d += st; if (q & 2) d += st >> 1; if (q & 1) d += st >> 2; int p = v->pr[c] + (q & 8 ? -d : d); p = p > 32767 ? 32767 : p < -32768 ? -32768 : p; v->pr[c] = p; int x = v->ix[c] + TURN[q & 7]; v->ix[c] = x < 0 ? 0 : x > 88 ? 88 : x; float *h = v->h[c]; h[0] = h[1]; h[1] = h[2]; h[2] = h[3]; h[3] = (float)p * (1 / 32768.0f);
 	}
 	v->at++;
+}
+// A sound can only be unpacked from its beginning. So that a loop can start further in without the mixer unpacking seconds of it at once, a worker goes
+// through every sound after the start and notes the state at 16 places. Until then a loop starts at its beginning.
+static void mark(job *j)
+{
+	snd *s = (snd *)j; voice v = { .s = s, .on = true }; for (int k = 0; k < MARKS; k++) { memcpy(s->pr[k], v.pr, sizeof v.pr); memcpy(s->ix[k], v.ix, sizeof v.ix); int to = (int)((s64)s->n * (k + 1) / MARKS); if (k < MARKS - 1) while (v.at < to) feed(&v); } __atomic_store_n(&s->marked, true, __ATOMIC_RELEASE);
+}
+static void start_at(voice *v, float at)
+{
+	const snd *s = v->s; int k = clampi((int)(at * MARKS), 0, MARKS - 1); if (k && __atomic_load_n(&s->marked, __ATOMIC_ACQUIRE)) { v->at = (int)((s64)s->n * k / MARKS); memcpy(v->pr, s->pr[k], sizeof v->pr); memcpy(v->ix, s->ix[k], sizeof v->ix); } for (int i = 0; i < 3 && v->on; i++) feed(v);
 }
 static void one_voice(voice *v, const order *o, float *L, float *R, int n)
 {
@@ -33,7 +43,7 @@ static void mix(float *OL, float *OR, int n)
 	enum { N = 256 }; static order o[VOICES]; static float bt[BUSES], bn[BUSES], late[2][N], gain = 1, bl[BUSES][2][N]; static lowpass lm, lw; static bool ready; if (!ready) { ready = true; lp_set(&lm, 11000); lp_set(&lw, 9000); }
 	pthread_mutex_lock(&mx); memcpy(o, want, sizeof o); memcpy(bt, bus_to, sizeof bt); pthread_mutex_unlock(&mx); memset(bl, 0, sizeof bl);
 	for (int i = 0; i < VOICES; i++) {
-		voice *v = &Vo[i]; const order *q = &o[i]; if (q->start != v->start || q->s != v->s) { if (v->on && v->gl + v->gr > .002f) { order f = *q; f.vol = 0; one_voice(v, &f, bl[q->bus][0], bl[q->bus][1], n); } *v = (voice){ .s = q->s, .start = q->start, .loop = q->loop, .on = q->s != NULL }; if (v->on) { v->step = q->pitch * v->s->rate / 48000.0f; int skip = (int)(q->at * v->s->n); for (int k = 0; k < skip + 3 && v->on; k++) feed(v); if (i >= V_SHOT && !q->at) { float pn = q->pan; v->gl = q->vol * sqrtf(.5f * (1 - .8f * pn)) * 1.41421f; v->gr = q->vol * sqrtf(.5f * (1 + .8f * pn)) * 1.41421f; } } }
+		voice *v = &Vo[i]; const order *q = &o[i]; if (q->start != v->start || q->s != v->s) { if (v->on && v->gl + v->gr > .002f) { order f = *q; f.vol = 0; one_voice(v, &f, bl[q->bus][0], bl[q->bus][1], n); } *v = (voice){ .s = q->s, .start = q->start, .loop = q->loop, .on = q->s != NULL }; if (v->on) { v->step = q->pitch * v->s->rate / 48000.0f; start_at(v, q->at); if (i >= V_SHOT && !q->at) { float pn = q->pan; v->gl = q->vol * sqrtf(.5f * (1 - .8f * pn)) * 1.41421f; v->gr = q->vol * sqrtf(.5f * (1 + .8f * pn)) * 1.41421f; } } }
 		if (v->on && (q->vol > .0008f || v->gl > 1e-5f || v->gr > 1e-5f || !v->loop)) one_voice(v, q, bl[q->bus][0], bl[q->bus][1], n); playing[i] = v->on;
 	}
 	lp_run(&lm, bl[B_MOTOR][0], lm.z[0], n); lp_run(&lm, bl[B_MOTOR][1], lm.z[1], n); lp_run(&lw, bl[B_WIND][0], lw.z[0], n); lp_run(&lw, bl[B_WIND][1], lw.z[1], n);
@@ -47,7 +57,7 @@ static const snd *get(const char *n) { for (int i = 0; i < ns; i++) if (!strcmp(
 static const snd *getn(const char *f, int i) { char b[32]; snprintf(b, sizeof b, "%s_%d", f, i); return get(b); }
 void sound_open(void)
 {
-	u8 *d = load_all("sounds.pak", NULL); ns = (int)rd32(d); if (ns > 200) die("sounds.pak is damaged"); S_ = big_alloc((size_t)ns * sizeof(snd)); for (int i = 0; i < ns; i++) { const u8 *q = d + 4 + i * 40; memcpy(S_[i].name, q, 24); S_[i].name[24] = 0; S_[i].rate = (int)rd32(q + 24); S_[i].ch = (int)rd32(q + 28); S_[i].n = (int)rd32(q + 32); S_[i].d = d + rd32(q + 36); }
+	u8 *d = load_all("sounds.pak", NULL); ns = (int)rd32(d); if (ns > 200) die("sounds.pak is damaged"); S_ = big_alloc((size_t)ns * sizeof(snd)); for (int i = 0; i < ns; i++) { const u8 *q = d + 4 + i * 40; memcpy(S_[i].name, q, 24); S_[i].name[24] = 0; S_[i].rate = (int)rd32(q + 24); S_[i].ch = (int)rd32(q + 28); S_[i].n = (int)rd32(q + 32); S_[i].d = d + rd32(q + 36); S_[i].marked = false; S_[i].j.run = mark; job_put(&S_[i].j); }
 	for (int i = 3; i < LOOPS; i++) now[i] = (order){ get(LN[i]), LB_[i], true, 0, 0, 1, 1, rnd(&R) }; for (int m = 0; m < MACHINES; m++) { char b[24]; snprintf(b, sizeof b, "motor_%s", SPEC[m].id); for (int i = 0; i < 3; i++) motor[m][i] = getn(b, i); }
 	for (int i = 0; i < 5; i++) knock[i] = getn("knock", i); static const char *const BN[6] = { "bird_sparrow", "bird_tit", "bird_dove", "bird_blackbird", "bird_swift", "bird_nightingale" }; for (int i = 0; i < 3; i++) { rattle[i] = getn("rattle", i); thunder[i] = getn("thunder", i); cricket[i] = getn("cricket", i); for (int k = 0; k < 6; k++) bird[k][i] = getn(BN[k], i); }
 	bell = get("bell"); crash_ = get("crash"); click_ = get("click"); menu_ = get("ui"); for (int i = V_CRICK; i < VOICES; i++) where[i] = V3(1e6f, 0, 0); kind = -1; sound_machine(cfg.machine); audio_start(mix);
@@ -81,7 +91,7 @@ void sound_tick(const ride *r, const controls *in, float dt, int near_)
 		float hr = sky.hour, act = day * (1 - clampf(sky.rain * 2.5f, 0, 1)) * (hr < 9 || hr > 18.5f ? 1.4f : .8f); bird_t = rndr(&R, .7f, 3.4f) / maxf(act, .25f);
 		if (act > .12f || (sky.night > .7f && sky.rain < .1f && rnd(&R) < .3f)) { static const s8 PICK[7] = { 0, 0, 1, 1, 2, 3, 4 }; int k = sky.night > .5f ? 5 : PICK[rnd_u(&R) % 7]; if (k == 3 && hr <= 18 && hr >= 9) k = 4; float an = rnd(&R) * TAU, ds = rndr(&R, 10, 48); v3 q = add(add(cp, V3(cosf(an) * ds, 0, sinf(an) * ds)), mul(hd, r->v * 1.2f)); q.y = base_height(q.x, q.z) + (k == 4 ? 22 : rndr(&R, 3, 9)); for (int i = V_BIRD + 1; i < V_CRICK; i++) if (!playing[i] && now[i].start == Vo[i].start) { put3(i, bird[k][rnd_u(&R) % 3], false, q, db(rndr(&R, -15, -6)), rndr(&R, .93f, 1.08f), 7, 80, 0); break; } }
 	}
-	float cr = sky.night * (1 - clampf(sky.rain * 3, 0, 1)); for (int i = V_CRICK; i < VOICES; i++) { if (cr < .05f) { base_[i] = 0; continue; } if (len(sub(where[i], cp)) > 34) { float an = rnd(&R) * TAU, ds = rndr(&R, 7, 28); v3 q = add(add(cp, V3(cosf(an) * ds, 0, sinf(an) * ds)), mul(hd, minf(r->v, 12))); q.y = base_height(q.x, q.z) + .1f; put3(i, cricket[(i - V_CRICK) % 3], true, q, 0, rndr(&R, .94f, 1.05f), 3, 38, rndr(&R, .01f, .9f)); } base_[i] = cr * .55f; }
+	float cr = sky.night * (1 - clampf(sky.rain * 3, 0, 1)); for (int i = V_CRICK; i < VOICES; i++) { if (cr < .05f) { base_[i] = 0; continue; } float ox = where[i].x - cp.x, oz = where[i].z - cp.z; if (ox * ox + oz * oz > 34 * 34) { float an = rnd(&R) * TAU, ds = rndr(&R, 7, 28); v3 q = add(add(cp, V3(cosf(an) * ds, 0, sinf(an) * ds)), mul(hd, minf(r->v, 12))); q.y = base_height(q.x, q.z) + .1f; put3(i, cricket[(i - V_CRICK) % 3], true, q, 0, rndr(&R, .94f, 1.05f), 3, 38, rndr(&R, .01f, .9f)); } base_[i] = cr * .55f; }
 	int h = (int)sky.hour; if (h != last_h && last_h >= 0 && (h == 8 || h == 12 || h == 18)) put3(V_BIRD, bell, false, add(cp, V3(160, 20, -120)), db(-4), 1, 60, 900, 0); last_h = h;
 	for (int i = V_BIRD; i < VOICES; i++) { v3 d = sub(where[i], cp); float l = len(d); now[i].vol = base_[i] * minf(unit_[i] / maxf(l, .1f), 1) * maxf(1 - l / maxf(reach_[i], 1), 0); now[i].pan = l > .1f ? dot(d, cam.at.b.x) / l : 0; }
 	if (sky.strike > 0) for (int i = 0; i < 4; i++) if (storm[i][0] <= 0) { storm[i][0] = sky.strike / 343; storm[i][1] = sky.strike; break; }

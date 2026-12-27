@@ -1,5 +1,16 @@
 # Changelog
 
+## Riding simulator for the Xbox 360, 1.1 (`ride-sim/xbox360/`)
+
+- Fixed: version 1.0 never started. It showed a black screen and went back to the dashboard, because of a wrong limit of 24 fixed numbers per shader;
+  one of the wall shaders has 26. The screen that should have shown the reason failed too.
+- Fixed: on interlaced outputs (480i, 1080i) the last picture was bigger than the memory for it.
+- Fixed: at night the sound thread unpacked seconds of crickets at once, again and again while a place was loading. Loops now start at prepared places.
+- If something stops the game, it says why on the screen until a button is pressed. Crashes are caught and written into `default.log` as well.
+- `default.log` names every step of the start and every shader, so the last line shows where a stop happened.
+- New test: `host/xex_test.sh` runs the finished `default.xex` on a pretend console, through its start, five kinds of TV output, menus and rides.
+- Not yet run on a real console in this version. The frame rate is still not measured.
+
 ## Riding simulator for the Xbox 360, 1.0 (`ride-sim/xbox360/`)
 
 - The game rewritten in C with xsdk, as `default.xex` with a folder `Media`, for modded consoles (RGH or JTAG).

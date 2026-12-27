@@ -7,6 +7,7 @@
 const char *media_dir(void) { static char b[256]; const char *e = getenv("MEDIA"); snprintf(b, sizeof b, "%s/", e ? e : "Media"); return b; }
 const char *save_dir(void) { static char b[256]; const char *e = getenv("SAVES"); snprintf(b, sizeof b, "%s/", e ? e : "."); return b; }
 void log_line(const char *f, ...) { va_list a; va_start(a, f); vfprintf(stderr, f, a); va_end(a); fputc('\n', stderr); }
+void stand_by(void) { }
 void die(const char *f, ...) { va_list a; va_start(a, f); fprintf(stderr, "STOP: "); vfprintf(stderr, f, a); va_end(a); fputc('\n', stderr); fflush(NULL); _exit(3); }
 bool host_fixed; static double virt; void (*host_frame)(void);      // fixed: every picture is a thirtieth of a second, however long it takes
 double now_s(void) { static double b; struct timespec t; if (host_fixed) return virt; clock_gettime(CLOCK_MONOTONIC, &t); double s = (double)t.tv_sec + t.tv_nsec * 1e-9; if (!b) b = s; return virt = s - b; }

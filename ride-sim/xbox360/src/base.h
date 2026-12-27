@@ -87,7 +87,7 @@ void *big_alloc(size_t n);      // never NULL
 _Noreturn void die(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 typedef struct job { void (*run)(struct job *); int state; struct job *next; } job; enum { J_IDLE, J_WAITING, J_RUNNING, J_DONE };
 static inline int job_state(const job *j) { return __atomic_load_n(&j->state, __ATOMIC_ACQUIRE); }      // J_DONE seen here means all the job wrote can be seen too: the console's cores do not promise that by themselves
-void jobs_start(int workers); void job_put(job *j); void job_wait(job *j); void job_wait_all(void);
+void jobs_start(int workers); void job_put(job *j); void job_wait(job *j); void job_wait_all(void); void jobs_wake(void); void stand_by(void);
 #include <pthread.h>
 void place_thread(int k);      // worker k, or -1 for sound, picks its processor
 typedef struct { bool on; float lx, ly, rx, ry, lt, rt; u32 down, hit; } pad;      // sticks -1..1 up positive, hit: pressed since the last look

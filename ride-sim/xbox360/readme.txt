@@ -1,5 +1,5 @@
-DURLESTI RIDE for the Xbox 360
-==============================
+DURLESTI RIDE for the Xbox 360, version 1.1
+===========================================
 
 An electric riding simulator, seen through an action camera. Three machines
 (Sur-Ron Light Bee X, KuKirin G2 Master, KuKirin G4) and one real place:
@@ -42,9 +42,11 @@ FRAME RATE
   reached into default.log, every 20 seconds, next to default.xex.
 
 IF SOMETHING GOES WRONG
-  The game shows the reason on the screen and writes it into default.log. Send
-  that file with your report. Settings are in settings.bin; delete it to start
-  over.
+  The game shows the reason on the screen until you press A, and writes it into
+  default.log, next to default.xex. If it goes back to the dashboard without a
+  message, default.log still says how far it came. Send that file with your
+  report. It starts afresh each time, so copy it before you try again.
+  Settings are in settings.bin; delete it to start over.
 
 Map data (c) OpenStreetMap contributors and others: see Media\credits.txt.
 Licences of the software parts: licences.txt.
